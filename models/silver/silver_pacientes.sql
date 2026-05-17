@@ -18,18 +18,22 @@ patients as (
                                                                     as disease_id,
 
         -- FK a genes (con corrección del typo)
-        {{ dbt_utils.generate_surrogate_key([
-            "case when trim(upper(gene)) = 'DGS2' then 'DSG2' else gene end"
-        ]) }}                                                       as gene_id,
+        case 
+            when gene is null then null
+            when trim(upper(gene)) = 'NEGATIVE' then null
+            when trim(gene) = '' then null
+            else {{ dbt_utils.generate_surrogate_key(["trim(upper(gene))"]) }}
+        end as gene_id,
 
         -- Demografía
         round(datediff('day',
             try_to_date(date_of_birth, 'MM/DD/YYYY'),
             current_date
         ) / 365.25     )                                             as age,
-        try_to_number(age_at_diagnosis)  as edad_diagnostico,
+        try_to_number(age_at_diagnosis)  as age_at_diagnosis,
 
         cast(sex as integer)                                        as sex,
+        case when cast(treatment as integer) = 1 then true else false end   as has_treatment,
 
         -- Clínica
         try_to_number(nyha)                                         as nyha_class,

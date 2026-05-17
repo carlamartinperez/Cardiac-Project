@@ -6,13 +6,8 @@
 
 with source as (
     select distinct
-        {{ dbt_utils.generate_surrogate_key(['gene']) }} as gene_id,
-        trim(upper(
-        case
-            when trim(upper(gene)) = 'DGS2' then 'DSG2'  -- corrección typo
-            else gene
-        end))                                                      as gene_name,
-        --trim(variant)                                               as variant_raw,
+        {{ dbt_utils.generate_surrogate_key(["trim(upper(gene))"]) }} as gene_id,
+        trim(upper(gene)) as gene_name,
         case
             when trim(upper(gene)) in ('DSP', 'PKP2', 'DSG2', 'DSC2') then 'desmosomal'
             when trim(upper(gene)) in ('LMNA')                         then 'laminopatia'

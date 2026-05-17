@@ -4,7 +4,7 @@ models:
   - name: silver_grupos
     description: >
       Catálogo de enfermedades del estudio. 
-      Dos grupos: MCAVI (1) y MCD (2).
+      Dos grupos: MCAVI (1), MCD (2) y Sano (3).
       Generado desde group_p y acm_phenotype del raw.
     columns:
       - name: disease_id
@@ -103,6 +103,11 @@ models:
               arguments:
                 values: [0, 1]
 
+      - name: has_treatment
+        description: Paciente con tratamiento activo.
+        tests:
+          - not_null
+
       - name: nyha_class
         tests:
           - accepted_values:
@@ -139,7 +144,6 @@ models:
         description: FK a silver_pacientes
         tests:
           - not_null
-          - unique
           - relationships:
               arguments:
                 to: ref('silver_pacientes')
@@ -221,3 +225,25 @@ models:
                 values: ['Palpitations', 'Ventricular tachycardia',
                          'Heart failure', 'Syncope', 'Myopathy',
                          'Asymptomatic', 'Myocarditis-like']
+
+  - name: silver_grupo_gen
+    description: >
+      Tabla puente que resuelve la relación muchos a muchos entre enfermedades y genes.
+      Derivada de los datos observados en los 189 pacientes del estudio.
+    columns:
+      - name: disease_id
+        description: FK a silver_grupos
+        tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('silver_grupos')
+                field: disease_id
+      - name: gene_id
+        description: FK a silver_genes
+        tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('silver_genes')
+                field: gene_id

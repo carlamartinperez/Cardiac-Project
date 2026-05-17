@@ -10,7 +10,7 @@ with source as (
 
 select
     -- PK surrogate
-    row_number() over (order by cast(patient_number as integer))    as result_id,
+    {{ dbt_utils.generate_surrogate_key(['patient_number', '2023-02-01']) }} as result_id,
 
     -- FK
     cast(patient_number as integer)                                 as patient_id,
@@ -27,7 +27,8 @@ select
     try_to_double(lvef_1)                                           as cmr_lvef,
     case when cast(lge as integer) = 1 then true else false end     as cmr_lge,
     try_to_double(basal_hr)                                         as basal_hr,
-    try_to_double(maximum_hr)                                       as max_hr
+    try_to_double(maximum_hr)                                       as max_hr,
+    cast('2023-02-01' as date) as exploration_date,
 
 from source
 where patient_number is not null
