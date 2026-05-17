@@ -3,7 +3,7 @@ version: 2
 models:
   - name: silver_grupos
     description: >
-      Catálogo de enfermedades del estudio. 
+      Catálogo de enfermedades del estudio.
       Dos grupos: MCAVI (1), MCD (2) y Sano (3).
       Generado desde group_p y acm_phenotype del raw.
     columns:
@@ -32,7 +32,7 @@ models:
     description: >
       Catálogo de genes causantes identificados en el estudio.
       Incluye corrección del typo DGS2 → DSG2.
-      Pacientes sin mutación identificada o con resultado negativo excluidos.
+      Incluye fila especial 'no_identificado' para pacientes sin mutación.
     columns:
       - name: gene_id
         description: PK surrogate generada por gene_name
@@ -41,7 +41,7 @@ models:
           - unique
 
       - name: gene_name
-        description: Nombre del gen normalizado con TRIM y UPPER
+        description: Nombre del gen normalizado con TRIM y UPPER. 'no_identificado' para pacientes sin mutación.
         tests:
           - not_null
 
@@ -55,35 +55,16 @@ models:
 
   - name: silver_pacientes
     description: >
-      Dimensión central del modelo. Un registro por paciente.
-      Transformaciones aplicadas: fecha de nacimiento parseada desde
-      formato US (MM/DD/YYYY), edad recalculada desde date_of_birth,
-      outcomes y tratamiento decodificados a boolean.
+      Dimensión pura de pacientes. Un registro por paciente.
+      Solo atributos propios del paciente: demografía, clínica y outcomes.
+      Las FKs a enfermedad y gen viven en las tablas de hechos
+      (silver_resultados y silver_uniones).
     columns:
       - name: patient_id
         description: PK natural del estudio
         tests:
           - not_null
           - unique
-
-      - name: disease_id
-        description: FK a silver_grupos
-        tests:
-          - not_null
-          - relationships:
-              arguments:
-                to: ref('silver_grupos')
-                field: disease_id
-
-      - name: gene_id
-        description: FK a silver_genes. NULL si paciente sin mutación identificada.
-        tests:
-          - relationships:
-              arguments:
-                to: ref('silver_genes')
-                field: gene_id
-              config:
-                severity: warn
 
       - name: age
         description: >
@@ -95,6 +76,9 @@ models:
           - dbt_utils.expression_is_true:
               arguments:
                 expression: "{{ age }} > 0"
+
+      - name: age_at_diagnosis
+        description: Edad en el momento del diagnóstico
 
       - name: sex
         tests:
@@ -120,6 +104,14 @@ models:
         tests:
           - not_null
 
+      - name: cv_death
+        tests:
+          - not_null
+
+      - name: death
+        tests:
+          - not_null
+
       - name: has_icd
         tests:
           - not_null
@@ -130,12 +122,14 @@ models:
 
   - name: silver_resultados
     description: >
-      Resultados de las exploraciones clínicas por paciente.
-      Incluye métricas de holter, ECG risk score derivado (0-4),
-      CMR y ergometría. Solo columnas necesarias para los 4 casos de uso.
+      Tabla de hechos de exploraciones clínicas por paciente.
+      Incluye FKs a paciente, enfermedad y gen — resuelve la relación
+      M:M entre las tres dimensiones sin necesidad de tablas puente.
+      gene_id apunta a 'no_identificado' cuando el paciente no tiene mutación.
+      Métricas: holter, ECG risk score derivado (0-4), CMR y ergometría.
     columns:
       - name: result_id
-        description: PK surrogate generada con ROW_NUMBER
+        description: PK surrogate generada con dbt_utils
         tests:
           - not_null
           - unique
@@ -148,6 +142,24 @@ models:
               arguments:
                 to: ref('silver_pacientes')
                 field: patient_id
+
+      - name: disease_id
+        description: FK a silver_grupos
+        tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('silver_grupos')
+                field: disease_id
+
+      - name: gene_id
+        description: FK a silver_genes. Apunta a 'no_identificado' si el paciente no tiene mutación.
+        tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('silver_genes')
+                field: gene_id
 
       - name: ecg_risk_score
         description: >
@@ -177,7 +189,9 @@ models:
 
   - name: silver_uniones
     description: >
-      Eventos de síntomas por paciente y momento clínico.
+      Tabla de hechos de síntomas por paciente y momento clínico.
+      Incluye FKs a paciente, enfermedad y gen — misma lógica que silver_resultados.
+      gene_id apunta a 'no_identificado' cuando el paciente no tiene mutación.
       Modelo incremental: cada ejecución solo añade registros nuevos.
       Momentos actuales: onset (feb 2023) y follow_up (jun 2023).
       Diseñado para absorber futuras visitas de seguimiento.
@@ -197,13 +211,28 @@ models:
                 to: ref('silver_pacientes')
                 field: patient_id
 
+      - name: disease_id
+        description: FK a silver_grupos
+        tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('silver_grupos')
+                field: disease_id
+
+      - name: gene_id
+        description: FK a silver_genes. Apunta a 'no_identificado' si el paciente no tiene mutación.
+        tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('silver_genes')
+                field: gene_id
+
       - name: moment
         description: Momento clínico del registro
         tests:
           - not_null
-          - accepted_values:
-              arguments:
-                values: ['onset', 'follow_up']
 
       - name: recorded_at
         description: Fecha real de recogida de datos del estudio
@@ -225,25 +254,3 @@ models:
                 values: ['Palpitations', 'Ventricular tachycardia',
                          'Heart failure', 'Syncope', 'Myopathy',
                          'Asymptomatic', 'Myocarditis-like']
-
-  - name: silver_grupo_gen
-    description: >
-      Tabla puente que resuelve la relación muchos a muchos entre enfermedades y genes.
-      Derivada de los datos observados en los 189 pacientes del estudio.
-    columns:
-      - name: disease_id
-        description: FK a silver_grupos
-        tests:
-          - not_null
-          - relationships:
-              arguments:
-                to: ref('silver_grupos')
-                field: disease_id
-      - name: gene_id
-        description: FK a silver_genes
-        tests:
-          - not_null
-          - relationships:
-              arguments:
-                to: ref('silver_genes')
-                field: gene_id

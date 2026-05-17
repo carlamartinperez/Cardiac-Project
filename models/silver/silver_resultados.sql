@@ -14,6 +14,19 @@ select
 
     -- FK
     cast(patient_number as integer)                                 as patient_id,
+    {{ dbt_utils.generate_surrogate_key(['group_p', 'acm_phenotype_classical_rv_lv_or_biv']) }}
+                                                                            as disease_id,
+
+    coalesce(
+        case
+            when gene is null                   then null
+            when trim(upper(gene)) = 'NEGATIVE' then null
+            when trim(gene) = ''                then null
+            else {{ dbt_utils.generate_surrogate_key(["trim(upper(gene))"]) }}
+        end,
+        {{ dbt_utils.generate_surrogate_key(["'no_identificado'"]) }}
+    )                                                                           as gene_id,
+
     try_to_number(pvc_n)                                            as pvc_count,
     try_to_double(pvc_pct)                                          as pvc_pct,
     case when cast(ev_brd as integer) = 1 then true else false end  as ev_brd,

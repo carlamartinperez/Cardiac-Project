@@ -8,9 +8,18 @@
 
 with onset as (
     select
-        {{ dbt_utils.generate_surrogate_key(['patient_number', "'onset'"]) }}
-                                                as symptom_id,
+        {{ dbt_utils.generate_surrogate_key(['patient_number', "'onset'"]) }} as symptom_id,
         cast(patient_number as integer)         as patient_id,
+        {{ dbt_utils.generate_surrogate_key(['group_p', 'acm_phenotype_classical_rv_lv_or_biv']) }}  as disease_id,
+        coalesce(
+            case
+                when gene is null                   then null
+                when trim(upper(gene)) = 'NEGATIVE' then null
+                when trim(gene) = ''                then null
+                else {{ dbt_utils.generate_surrogate_key(["trim(upper(gene))"]) }}
+            end,
+            {{ dbt_utils.generate_surrogate_key(["'no_identificado'"]) }}
+        )                                                                           as gene_id,
         'onset'                                 as moment,
         cast('2023-02-01' as date)              as recorded_at,
         try_to_number(symptoms_at_onset)        as symptom_code,
@@ -33,6 +42,16 @@ follow_up as (
         {{ dbt_utils.generate_surrogate_key(['patient_number', "'follow_up'"]) }}
                                                 as symptom_id,
         cast(patient_number as integer)         as patient_id,
+        {{ dbt_utils.generate_surrogate_key(['group_p', 'acm_phenotype_classical_rv_lv_or_biv']) }}  as disease_id,
+        coalesce(
+            case
+                when gene is null                   then null
+                when trim(upper(gene)) = 'NEGATIVE' then null
+                when trim(gene) = ''                then null
+                else {{ dbt_utils.generate_surrogate_key(["trim(upper(gene))"]) }}
+            end,
+            {{ dbt_utils.generate_surrogate_key(["'no_identificado'"]) }}
+        )                                                                           as gene_id,
         'follow_up'                             as moment,
         cast('2023-06-01' as date)              as recorded_at,
         try_to_number(main_symptomatology_during_follow_up)
