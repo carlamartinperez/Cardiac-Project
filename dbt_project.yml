@@ -22,11 +22,16 @@ models:
       +materialized: view
       +schema: BRONZE
       +database: DEV_BRONZE_DB
+      +tags: ['bronze']
     silver:
       +materialized: table
       +schema: SILVER
       +database: DEV_SILVER_DB
+      +tags: ['silver']
+      silver_uniones:
+        +materialized: incremental
     gold:
       +materialized: table
       +schema: GOLD
       +database: DEV_GOLD_DB
+      +tags: ['gold']

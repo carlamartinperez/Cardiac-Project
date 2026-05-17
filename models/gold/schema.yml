@@ -1,0 +1,293 @@
+version: 2
+
+models:
+  - name: gold_riesgo_gen
+    description: >
+      Mart de riesgo por gen. Agrupa por gen y familia génica y calcula
+      tasas de SCD, ICD, muerte cardiovascular y muerte general.
+      Excluye pacientes sin mutación identificada.
+    columns:
+      - name: gene_name
+        description: Nombre del gen. PK natural del mart.
+        tests:
+          - not_null
+          - unique
+
+      - name: gene_family
+        description: Familia génica clasificada clínicamente.
+        tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values: ['desmosomal', 'laminopatia', 'sarcomerica', 'tmem43', 'otras']
+
+      - name: total_pacientes
+        description: Número de pacientes portadores del gen.
+        tests:
+          - not_null
+          - dbt_utils.expression_is_true:
+              arguments:
+                expression: "{{ total_pacientes }} > 0"
+
+      - name: tasa_scd
+        tests:
+          - dbt_utils.expression_is_true:
+              arguments:
+                expression: "{{ tasa_scd }} between 0 and 100"
+
+      - name: tasa_icd
+        tests:
+          - dbt_utils.expression_is_true:
+              arguments:
+                expression: "{{ tasa_icd }} between 0 and 100"
+
+      - name: tasa_cv_death
+        tests:
+          - dbt_utils.expression_is_true:
+              arguments:
+                expression: "{{ tasa_cv_death }} between 0 and 100"
+
+      - name: tasa_death
+        tests:
+          - dbt_utils.expression_is_true:
+              arguments:
+                expression: "{{ tasa_death }} between 0 and 100"
+
+  - name: gold_pvc_evbrd
+    description: >
+      Mart de extrasistolia y bloqueo de rama derecha. Segmenta pacientes
+      en bajo, medio y alto según pvc_pct y calcula la tasa de ev_brd
+      en cada segmento.
+    columns:
+      - name: pvc_segmento
+        description: Segmento de carga de extrasistolia. PK natural del mart.
+        tests:
+          - not_null
+          - unique
+          - accepted_values:
+              arguments:
+                values: ['bajo', 'medio', 'alto']
+
+      - name: total_pacientes
+        description: Número de pacientes en el segmento.
+        tests:
+          - not_null
+          - dbt_utils.expression_is_true:
+              arguments:
+                expression: "{{ total_pacientes }} > 0"
+
+      - name: tasa_evbrd
+        tests:
+          - not_null
+          - dbt_utils.expression_is_true:
+              arguments:
+                expression: "{{ tasa_evbrd }} between 0 and 100"
+
+      - name: media_pvc_pct
+        tests:
+          - dbt_utils.expression_is_true:
+              arguments:
+                expression: "{{ media_pvc_pct }} >= 0"
+          - dbt_utils.expression_is_true:
+              arguments:
+                expression: "{{ media_pvc_pct }} <= 100"
+
+  - name: gold_reserva_cronotropica
+    description: >
+      Mart de reserva cronotrópica por clase NYHA. Calcula la media,
+      mínimo y máximo de la reserva cronotrópica para cada clase funcional.
+    columns:
+      - name: nyha_class
+        description: Clase funcional NYHA. PK natural del mart.
+        tests:
+          - not_null
+          - unique
+          - accepted_values:
+              arguments:
+                values: [1, 2, 3, 4]
+
+      - name: total_pacientes
+        description: Número de pacientes en la clase NYHA.
+        tests:
+          - not_null
+          - dbt_utils.expression_is_true:
+              arguments:
+                expression: "{{ total_pacientes }} > 0"
+
+      - name: media_reserva
+        tests:
+          - not_null
+          - dbt_utils.expression_is_true:
+              arguments:
+                expression: "{{ media_reserva }} > 0"
+
+      - name: min_reserva
+        tests:
+          - dbt_utils.expression_is_true:
+              arguments:
+                expression: "{{ min_reserva }} <= {{ media_reserva }}"
+              config:
+                severity: warn
+
+      - name: max_reserva
+        tests:
+          - dbt_utils.expression_is_true:
+              arguments:
+                expression: "{{ max_reserva }} >= {{ media_reserva }}"
+              config:
+                severity: warn
+
+  - name: gold_score_riesgo
+    description: >
+      Mart de score de riesgo global compuesto (0-9 puntos). Combina
+      ECG, imagen, fibrosis, arritmia e historia familiar. Segmenta en
+      bajo, medio y alto y cruza con tasas de SCD, muerte y muerte CV.
+    columns:
+      - name: score_segmento
+        description: Segmento de riesgo global. PK natural del mart.
+        tests:
+          - not_null
+          - unique
+          - accepted_values:
+              arguments:
+                values: ['bajo', 'medio', 'alto']
+
+      - name: total_pacientes
+        description: Número de pacientes en el segmento.
+        tests:
+          - not_null
+          - dbt_utils.expression_is_true:
+              arguments:
+                expression: "{{ total_pacientes }} > 0"
+
+      - name: media_score
+        tests:
+          - not_null
+          - dbt_utils.expression_is_true:
+              arguments:
+                expression: "{{ media_score }} between 0 and 9"
+
+      - name: tasa_scd
+        tests:
+          - not_null
+          - dbt_utils.expression_is_true:
+              arguments:
+                expression: "{{ tasa_scd }} between 0 and 100"
+
+      - name: tasa_death
+        tests:
+          - not_null
+          - dbt_utils.expression_is_true:
+              arguments:
+                expression: "{{ tasa_death }} between 0 and 100"
+
+      - name: tasa_cv_death
+        tests:
+          - not_null
+          - dbt_utils.expression_is_true:
+              arguments:
+                expression: "{{ tasa_cv_death }} between 0 and 100"
+
+  - name: gold_riesgo_enfermedad
+    description: >
+      Mart de riesgo por enfermedad y fenotipo. Calcula tasas de SCD,
+      muerte CV, muerte general e ICD para cada combinación de
+      disease_name y phenotype_name.
+    columns:
+      - name: disease_name
+        description: Nombre de la enfermedad.
+        tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values: ['MCAVI', 'MCD', 'Sano']
+
+      - name: phenotype_name
+        description: Fenotipo clínico.
+        tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values: ['RV', 'LV', 'Biventricular', 'Ninguno']
+
+      - name: total_pacientes
+        description: Número de pacientes en el grupo.
+        tests:
+          - not_null
+          - dbt_utils.expression_is_true:
+              arguments:
+                expression: "{{ total_pacientes }} > 0"
+
+      - name: tasa_scd
+        tests:
+          - not_null
+          - dbt_utils.expression_is_true:
+              arguments:
+                expression: "{{ tasa_scd }} between 0 and 100"
+
+      - name: tasa_cv_death
+        tests:
+          - not_null
+          - dbt_utils.expression_is_true:
+              arguments:
+                expression: "{{ tasa_cv_death }} between 0 and 100"
+
+      - name: tasa_death
+        tests:
+          - not_null
+          - dbt_utils.expression_is_true:
+              arguments:
+                expression: "{{ tasa_death }} between 0 and 100"
+
+      - name: tasa_icd
+        tests:
+          - not_null
+          - dbt_utils.expression_is_true:
+              arguments:
+                expression: "{{ tasa_icd }} between 0 and 100"
+
+  - name: gold_sintoma_evolucion
+    description: >
+      Mart de síntoma de debut y evolución clínica. Cruza el síntoma
+      en el momento onset con las tasas de SCD, muerte CV y muerte general.
+      Usa silver_uniones como fuente principal.
+    columns:
+      - name: sintoma_inicio
+        description: Síntoma principal en el momento del diagnóstico. PK natural del mart.
+        tests:
+          - not_null
+          - unique
+          - accepted_values:
+              arguments:
+                values: ['Palpitations', 'Ventricular tachycardia',
+                         'Heart failure', 'Syncope', 'Myopathy',
+                         'Asymptomatic', 'Myocarditis-like']
+
+      - name: total_pacientes
+        description: Número de pacientes con ese síntoma de debut.
+        tests:
+          - not_null
+          - dbt_utils.expression_is_true:
+              arguments:
+                expression: "{{ total_pacientes }} > 0"
+
+      - name: tasa_scd
+        tests:
+          - not_null
+          - dbt_utils.expression_is_true:
+              arguments:
+                expression: "{{ tasa_scd }} between 0 and 100"
+
+      - name: tasa_cv_death
+        tests:
+          - not_null
+          - dbt_utils.expression_is_true:
+              arguments:
+                expression: "{{ tasa_cv_death }} between 0 and 100"
+
+      - name: tasa_death
+        tests:
+          - not_null
+          - dbt_utils.expression_is_true:
+              arguments:
+                expression: "{{ tasa_death }} between 0 and 100"
