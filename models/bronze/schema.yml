@@ -247,18 +247,6 @@ models:
               config:
                 severity: warn
 
-      - name: main_symptomatology_during_follow_up
-        description: >
-          Síntoma principal durante el seguimiento.
-          1: Palpitations / 2: VT / 3: Heart failure / 4: Syncope /
-          5: Myopathy / 6: Asymptomatic / 7: Myocarditis-like.
-        tests:
-          - accepted_values:
-              arguments:
-                values: [1, 2, 3, 4, 5, 6, 7]
-              config:
-                severity: warn
-
       - name: nyha
         description: >
           Clase funcional NYHA (New York Heart Association).
@@ -1092,10 +1080,6 @@ models:
       # -----------------------------------------------------------------------
       # FECHAS SINTOMAS
       # -----------------------------------------------------------------------
-      - name: onset_date
+      - name: recorded_at
         description: >
           Fecha en la que se registró el síntoma en el inicio del estudio.
-      
-      - name: follow_up_date
-        description: >
-          Fecha en la que se registró el síntoma en el final del estudio.

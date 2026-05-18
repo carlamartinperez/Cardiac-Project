@@ -44,7 +44,6 @@ renamed as (
         family_history_of_cardiac_disease,
         acm_phenotype_classical_rv_lv_or_biv,
         symptoms_at_onset,
-        main_symptomatology_during_follow_up,
         nyha,
         scd,
         age_scd,
@@ -187,8 +186,7 @@ renamed as (
         age_of_death,
         cv_death,
         free_text,
-        onset_date,
-        follow_up_date
+        recorded_at
 
     from source
 
