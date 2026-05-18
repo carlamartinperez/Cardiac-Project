@@ -186,7 +186,9 @@ renamed as (
         death,
         age_of_death,
         cv_death,
-        free_text
+        free_text,
+        onset_date,
+        follow_up_date
 
     from source
 

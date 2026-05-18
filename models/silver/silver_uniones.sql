@@ -1,8 +1,8 @@
 {{ config(
     materialized='incremental',
+    incremental_strategy='append',
     database='DEV_SILVER_DB',
     schema='SILVER',
-    unique_key='symptom_id',
     on_schema_change='fail'
 ) }}
 
@@ -21,7 +21,7 @@ with onset as (
             {{ dbt_utils.generate_surrogate_key(["'no_identificado'"]) }}
         )                                                                           as gene_id,
         'onset'                                 as moment,
-        current_timestamp             as recorded_at,
+        onset_date                              as recorded_at,
         try_to_number(symptoms_at_onset)        as symptom_code,
         case try_to_number(symptoms_at_onset)
             when 1 then 'Palpitations'
@@ -53,7 +53,7 @@ follow_up as (
             {{ dbt_utils.generate_surrogate_key(["'no_identificado'"]) }}
         )                                                                           as gene_id,
         'follow_up'                             as moment,
-        current_timestamp             as recorded_at,
+        follow_up_date                          as recorded_at,
         try_to_number(main_symptomatology_during_follow_up)
                                                 as symptom_code,
         case try_to_number(main_symptomatology_during_follow_up)

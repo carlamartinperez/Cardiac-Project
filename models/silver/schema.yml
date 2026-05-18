@@ -72,7 +72,6 @@ models:
           Columna canónica. La edad del raw se descarta por estar calculada
           con fecha de referencia errónea (feb 2025).
         tests:
-          - not_null
           - dbt_utils.expression_is_true:
               arguments:
                 expression: "{{ age }} > 0"

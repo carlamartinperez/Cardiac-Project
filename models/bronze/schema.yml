@@ -1088,3 +1088,14 @@ models:
         description: >
           Texto libre para hallazgos relevantes no recogidos en las variables anteriores.
           Detalles de patología, miocarditis en seguimiento, etc.
+
+      # -----------------------------------------------------------------------
+      # FECHAS SINTOMAS
+      # -----------------------------------------------------------------------
+      - name: onset_date
+        description: >
+          Fecha en la que se registró el síntoma en el inicio del estudio.
+      
+      - name: follow_up_date
+        description: >
+          Fecha en la que se registró el síntoma en el final del estudio.
