@@ -1,201 +1,96 @@
 version: 2
 
 models:
-  - name: gold_riesgo_gen
+  - name: dim_tiempo
     description: >
-      Mart de riesgo por gen. Agrupa por gen y familia génica y calcula
-      tasas de SCD, ICD, muerte cardiovascular y muerte general.
-      Excluye pacientes sin mutación identificada.
+      Dimensión de tiempo. Rango 2020-2050.
+      Clave para analizar la evolución de síntomas
+      a medida que silver_sintomas crece con nuevas visitas.
     columns:
-      - name: gene_name
-        description: Nombre del gen. PK natural del mart.
+      - name: time_key
+        description: PK — fecha en formato date
         tests:
           - not_null
           - unique
+
+      - name: year
+        tests:
+          - not_null
+
+      - name: quarter
+        tests:
+          - not_null
+
+      - name: month
+        tests:
+          - not_null
+
+  - name: dim_sintoma
+    description: >
+      Catálogo de síntomas clínicos del estudio.
+      7 valores fijos que corresponden a los síntomas
+      recogidos en silver_sintomas.
+    columns:
+      - name: symptom_key
+        description: PK surrogate (1-7)
+        tests:
+          - not_null
+          - unique
+
+      - name: symptom_code
+        description: Código numérico del síntoma
+        tests:
+          - not_null
+
+      - name: symptom_label
+        description: Etiqueta del síntoma
+        tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values: ['Palpitations', 'Ventricular tachycardia',
+                        'Heart failure', 'Syncope', 'Myopathy',
+                        'Asymptomatic', 'Myocarditis-like']
+
+  - name: dim_gen
+    description: >
+      Dimensión de genes. Construida desde silver_genes.
+      Incluye fila especial no_identificado para pacientes
+      sin mutación identificada.
+    columns:
+      - name: gen_key
+        description: PK surrogate heredada de silver_genes
+        tests:
+          - not_null
+          - unique
+
+      - name: gene_name
+        description: Nombre del gen normalizado
+        tests:
+          - not_null
 
       - name: gene_family
-        description: Familia génica clasificada clínicamente.
+        description: Familia génica clasificada clínicamente
         tests:
           - not_null
           - accepted_values:
               arguments:
-                values: ['desmosomal', 'laminopatia', 'sarcomerica', 'tmem43', 'otras']
+                values: ['desmosomal', 'laminopatia', 'sarcomerica',
+                        'tmem43', 'otras', 'no_identificado']
 
-      - name: total_pacientes
-        description: Número de pacientes portadores del gen.
-        tests:
-          - not_null
-          - dbt_utils.expression_is_true:
-              arguments:
-                expression: "{{ total_pacientes }} > 0"
-
-      - name: tasa_scd
-        tests:
-          - dbt_utils.expression_is_true:
-              arguments:
-                expression: "{{ tasa_scd }} between 0 and 100"
-
-      - name: tasa_icd
-        tests:
-          - dbt_utils.expression_is_true:
-              arguments:
-                expression: "{{ tasa_icd }} between 0 and 100"
-
-      - name: tasa_cv_death
-        tests:
-          - dbt_utils.expression_is_true:
-              arguments:
-                expression: "{{ tasa_cv_death }} between 0 and 100"
-
-      - name: tasa_death
-        tests:
-          - dbt_utils.expression_is_true:
-              arguments:
-                expression: "{{ tasa_death }} between 0 and 100"
-
-  - name: gold_pvc_evbrd
+  - name: dim_grupo
     description: >
-      Mart de extrasistolia y bloqueo de rama derecha. Segmenta pacientes
-      en bajo, medio y alto según pvc_pct y calcula la tasa de ev_brd
-      en cada segmento.
+      Dimensión de grupos de enfermedad. Construida desde silver_grupos.
+      Combina el grupo clínico con el fenotipo ACM.
     columns:
-      - name: pvc_segmento
-        description: Segmento de carga de extrasistolia. PK natural del mart.
+      - name: grupo_key
+        description: PK surrogate heredada de silver_grupos
         tests:
           - not_null
           - unique
-          - accepted_values:
-              arguments:
-                values: ['bajo', 'medio', 'alto']
 
-      - name: total_pacientes
-        description: Número de pacientes en el segmento.
-        tests:
-          - not_null
-          - dbt_utils.expression_is_true:
-              arguments:
-                expression: "{{ total_pacientes }} > 0"
-
-      - name: tasa_evbrd
-        tests:
-          - not_null
-          - dbt_utils.expression_is_true:
-              arguments:
-                expression: "{{ tasa_evbrd }} between 0 and 100"
-
-      - name: media_pvc_pct
-        tests:
-          - dbt_utils.expression_is_true:
-              arguments:
-                expression: "{{ media_pvc_pct }} >= 0"
-          - dbt_utils.expression_is_true:
-              arguments:
-                expression: "{{ media_pvc_pct }} <= 100"
-
-  - name: gold_reserva_cronotropica
-    description: >
-      Mart de reserva cronotrópica por clase NYHA. Calcula la media,
-      mínimo y máximo de la reserva cronotrópica para cada clase funcional.
-    columns:
-      - name: nyha_class
-        description: Clase funcional NYHA. PK natural del mart.
-        tests:
-          - not_null
-          - unique
-          - accepted_values:
-              arguments:
-                values: [1, 2, 3, 4]
-
-      - name: total_pacientes
-        description: Número de pacientes en la clase NYHA.
-        tests:
-          - not_null
-          - dbt_utils.expression_is_true:
-              arguments:
-                expression: "{{ total_pacientes }} > 0"
-
-      - name: media_reserva
-        tests:
-          - not_null
-          - dbt_utils.expression_is_true:
-              arguments:
-                expression: "{{ media_reserva }} > 0"
-
-      - name: min_reserva
-        tests:
-          - dbt_utils.expression_is_true:
-              arguments:
-                expression: "{{ min_reserva }} <= {{ media_reserva }}"
-              config:
-                severity: warn
-
-      - name: max_reserva
-        tests:
-          - dbt_utils.expression_is_true:
-              arguments:
-                expression: "{{ max_reserva }} >= {{ media_reserva }}"
-              config:
-                severity: warn
-
-  - name: gold_score_riesgo
-    description: >
-      Mart de score de riesgo global compuesto (0-9 puntos). Combina
-      ECG, imagen, fibrosis, arritmia e historia familiar. Segmenta en
-      bajo, medio y alto y cruza con tasas de SCD, muerte y muerte CV.
-    columns:
-      - name: score_segmento
-        description: Segmento de riesgo global. PK natural del mart.
-        tests:
-          - not_null
-          - unique
-          - accepted_values:
-              arguments:
-                values: ['bajo', 'medio', 'alto']
-
-      - name: total_pacientes
-        description: Número de pacientes en el segmento.
-        tests:
-          - not_null
-          - dbt_utils.expression_is_true:
-              arguments:
-                expression: "{{ total_pacientes }} > 0"
-
-      - name: media_score
-        tests:
-          - not_null
-          - dbt_utils.expression_is_true:
-              arguments:
-                expression: "{{ media_score }} between 0 and 9"
-
-      - name: tasa_scd
-        tests:
-          - not_null
-          - dbt_utils.expression_is_true:
-              arguments:
-                expression: "{{ tasa_scd }} between 0 and 100"
-
-      - name: tasa_death
-        tests:
-          - not_null
-          - dbt_utils.expression_is_true:
-              arguments:
-                expression: "{{ tasa_death }} between 0 and 100"
-
-      - name: tasa_cv_death
-        tests:
-          - not_null
-          - dbt_utils.expression_is_true:
-              arguments:
-                expression: "{{ tasa_cv_death }} between 0 and 100"
-
-  - name: gold_riesgo_enfermedad
-    description: >
-      Mart de riesgo por enfermedad y fenotipo. Calcula tasas de SCD,
-      muerte CV, muerte general e ICD para cada combinación de
-      disease_name y phenotype_name.
-    columns:
       - name: disease_name
-        description: Nombre de la enfermedad.
+        description: Nombre de la enfermedad
         tests:
           - not_null
           - accepted_values:
@@ -203,91 +98,200 @@ models:
                 values: ['MCAVI', 'MCD', 'Sano']
 
       - name: phenotype_name
-        description: Fenotipo clínico.
+        description: Fenotipo ACM
         tests:
           - not_null
           - accepted_values:
               arguments:
                 values: ['RV', 'LV', 'Biventricular', 'Ninguno']
 
-      - name: total_pacientes
-        description: Número de pacientes en el grupo.
-        tests:
-          - not_null
-          - dbt_utils.expression_is_true:
-              arguments:
-                expression: "{{ total_pacientes }} > 0"
-
-      - name: tasa_scd
-        tests:
-          - not_null
-          - dbt_utils.expression_is_true:
-              arguments:
-                expression: "{{ tasa_scd }} between 0 and 100"
-
-      - name: tasa_cv_death
-        tests:
-          - not_null
-          - dbt_utils.expression_is_true:
-              arguments:
-                expression: "{{ tasa_cv_death }} between 0 and 100"
-
-      - name: tasa_death
-        tests:
-          - not_null
-          - dbt_utils.expression_is_true:
-              arguments:
-                expression: "{{ tasa_death }} between 0 and 100"
-
-      - name: tasa_icd
-        tests:
-          - not_null
-          - dbt_utils.expression_is_true:
-              arguments:
-                expression: "{{ tasa_icd }} between 0 and 100"
-
-  - name: gold_sintoma_evolucion
+  - name: dim_tratamiento
     description: >
-      Mart de síntoma de debut y evolución clínica. Cruza el síntoma
-      en el momento onset con las tasas de SCD, muerte CV y muerte general.
-      Usa silver_uniones como fuente principal.
+      Dimensión de combinaciones de tratamiento.
+      Cada fila es una combinación única de tratamientos.
+      Varios pacientes pueden compartir el mismo treatment_key.
     columns:
-      - name: sintoma_inicio
-        description: Síntoma principal en el momento del diagnóstico. PK natural del mart.
+      - name: treatment_key
+        description: PK surrogate heredada de silver_tratamientos
         tests:
           - not_null
           - unique
+
+      - name: has_icd
+        description: Desfibrilador automático implantado
+        tests:
+          - not_null
+
+      - name: bb
+        description: Betabloqueante
+        tests:
+          - not_null
+
+      - name: ivabradine
+        tests:
+          - not_null
+
+      - name: antiarrhythmics
+        tests:
+          - not_null
+
+      - name: vt_ablation
+        description: Ablación de taquicardia ventricular
+        tests:
+          - not_null
+
+      - name: htx
+        description: Trasplante cardiaco
+        tests:
+          - not_null
+
+      - name: pm_trc
+        description: Marcapasos o resincronizador
+        tests:
+          - not_null
+
+  - name: dim_paciente
+    description: >
+      Dimensión de pacientes. Construida desde silver_pacientes
+      con el label de NYHA desnormalizado para evitar joins en Power BI.
+    columns:
+      - name: patient_key
+        description: PK surrogate — mismo valor que patient_id
+        tests:
+          - not_null
+
+      - name: patient_id
+        description: NK natural key del estudio
+        tests:
+          - not_null
+
+      - name: age
+        tests:
+          - not_null
+
+      - name: sex
+        tests:
+          - not_null
           - accepted_values:
               arguments:
-                values: ['Palpitations', 'Ventricular tachycardia',
-                         'Heart failure', 'Syncope', 'Myopathy',
-                         'Asymptomatic', 'Myocarditis-like']
+                values: [0, 1]
 
-      - name: total_pacientes
-        description: Número de pacientes con ese síntoma de debut.
+      - name: age_at_diagnosis
+        description: Edad en el momento del diagnóstico
+
+      - name: family_scd
+        description: Historia familiar de muerte súbita cardiaca
+        tests:
+          - not_null
+
+      - name: nyha_label
+        description: Clase funcional NYHA desnormalizada
+        tests:
+          - accepted_values:
+              arguments:
+                values: ['I', 'II', 'III', 'IV']
+              config:
+                severity: warn
+
+  - name: fact_exploraciones
+    description: >
+      Tabla de hechos central del modelo dimensional.
+      Una fila por paciente y exploración.
+      Contiene todas las métricas numéricas, flags y outcomes
+      desnormalizados para evitar joins en Power BI.
+    columns:
+      - name: exploration_key
+        description: PK surrogate heredada de silver_exploraciones
+        tests:
+          - not_null
+          - unique
+
+      - name: patient_key
+        description: FK a dim_paciente
+        tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_paciente')
+                field: patient_key
+
+      - name: gen_key
+        description: FK a dim_gen
+        tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_gen')
+                field: gen_key
+
+      - name: grupo_key
+        description: FK a dim_grupo
+        tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_grupo')
+                field: grupo_key
+
+      - name: treatment_key
+        description: FK a dim_tratamiento
+        tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_tratamiento')
+                field: treatment_key
+
+      - name: time_key
+        description: FK a dim_tiempo
+        tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_tiempo')
+                field: time_key
+
+      - name: symptom_key
+        description: FK a dim_sintoma
+        tests:
+          - relationships:
+              arguments:
+                to: ref('dim_sintoma')
+                field: symptom_key
+              config:
+                severity: warn
+
+      - name: ecg_risk_score
         tests:
           - not_null
           - dbt_utils.expression_is_true:
               arguments:
-                expression: "{{ total_pacientes }} > 0"
+                expression: "{{ ecg_risk_score }} between 0 and 4"
 
-      - name: tasa_scd
+      - name: pvc_pct
         tests:
-          - not_null
           - dbt_utils.expression_is_true:
               arguments:
-                expression: "{{ tasa_scd }} between 0 and 100"
+                expression: "{{ pvc_pct }} >= 0 and {{ pvc_pct }} < 100"
+              config:
+                severity: warn
 
-      - name: tasa_cv_death
+      - name: cmr_lvef
         tests:
-          - not_null
           - dbt_utils.expression_is_true:
               arguments:
-                expression: "{{ tasa_cv_death }} between 0 and 100"
+                expression: "{{ cmr_lvef }} >= 0 and {{ cmr_lvef }} < 100"
+              config:
+                severity: warn
 
-      - name: tasa_death
+      - name: scd
         tests:
           - not_null
-          - dbt_utils.expression_is_true:
-              arguments:
-                expression: "{{ tasa_death }} between 0 and 100"
+
+      - name: cv_death
+        tests:
+          - not_null
+
+      - name: death
+        tests:
+          - not_null

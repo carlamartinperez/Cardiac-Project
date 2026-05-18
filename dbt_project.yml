@@ -28,7 +28,7 @@ models:
       +schema: SILVER
       +database: DEV_SILVER_DB
       +tags: ['silver']
-      silver_uniones:
+      silver_sintomas:
         +materialized: incremental
     gold:
       +materialized: table
