@@ -41,7 +41,7 @@ with base as (
         case when p.family_scd then 1 else 0 end as score_familia
 
     from {{ ref('silver_resultados') }} r
-    join {{ ref('silver_pacientes') }}  p on r.patient_id = p.patient_id
+    join {{ ref('snap_pacientes') }}  p on r.patient_id = p.patient_id
 ),
 
 scored as (

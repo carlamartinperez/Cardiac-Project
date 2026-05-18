@@ -28,7 +28,7 @@ base as (
         p.cv_death,
         p.death
     from onset o
-    join {{ ref('silver_pacientes') }} p on o.patient_id = p.patient_id
+    join {{ ref('snap_pacientes') }} p on o.patient_id = p.patient_id
     left join follow_up              f on o.patient_id = f.patient_id
 )
 

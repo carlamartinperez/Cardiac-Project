@@ -21,7 +21,7 @@ with onset as (
             {{ dbt_utils.generate_surrogate_key(["'no_identificado'"]) }}
         )                                                                           as gene_id,
         'onset'                                 as moment,
-        cast('2023-02-01' as date)              as recorded_at,
+        current_timestamp             as recorded_at,
         try_to_number(symptoms_at_onset)        as symptom_code,
         case try_to_number(symptoms_at_onset)
             when 1 then 'Palpitations'
@@ -39,7 +39,7 @@ with onset as (
 
 follow_up as (
     select
-        {{ dbt_utils.generate_surrogate_key(['patient_number', "'follow_up'"]) }}
+        {{ dbt_utils.generate_surrogate_key(['patient_number', "'follow up'"]) }}
                                                 as symptom_id,
         cast(patient_number as integer)         as patient_id,
         {{ dbt_utils.generate_surrogate_key(['group_p', 'acm_phenotype_classical_rv_lv_or_biv']) }}  as disease_id,
@@ -53,7 +53,7 @@ follow_up as (
             {{ dbt_utils.generate_surrogate_key(["'no_identificado'"]) }}
         )                                                                           as gene_id,
         'follow_up'                             as moment,
-        cast('2023-06-01' as date)              as recorded_at,
+        current_timestamp             as recorded_at,
         try_to_number(main_symptomatology_during_follow_up)
                                                 as symptom_code,
         case try_to_number(main_symptomatology_during_follow_up)

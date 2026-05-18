@@ -14,7 +14,7 @@ with base as (
         r.max_hr,
         round((r.max_hr - r.basal_hr) / nullif(r.basal_hr, 0) * 100, 1) as reserva_cronotropica
     from {{ ref('silver_resultados') }} r
-    join {{ ref('silver_pacientes') }}  p on r.patient_id = p.patient_id
+    join {{ ref('snap_pacientes') }}  p on r.patient_id = p.patient_id
     where r.basal_hr is not null
       and r.max_hr   is not null
 )

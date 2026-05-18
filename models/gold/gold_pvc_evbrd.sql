@@ -18,7 +18,7 @@ with base as (
             else                     'alto'
         end as pvc_segmento
     from {{ ref('silver_resultados') }} r
-    join {{ ref('silver_pacientes') }}  p on r.patient_id = p.patient_id
+    join {{ ref('snap_pacientes') }}  p on r.patient_id = p.patient_id
     where r.pvc_pct is not null
 )
 
