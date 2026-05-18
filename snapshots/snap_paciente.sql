@@ -6,23 +6,23 @@
         target_schema='SILVER',
         unique_key='patient_id',
         strategy='check',
-        check_cols=['nyha_class', 'has_treatment', 'has_icd', 'sex', 'age'],
+        check_cols=['nyha_id', 'treatment_id'],
         updated_at='current_timestamp'
     )
 }}
 
 select
     patient_id,
+    nyha_id,
+    gene_group_id,
+    treatment_id,
     age,
     age_at_diagnosis,
     sex,
-    has_treatment,
-    nyha_class,
+    family_scd,
     scd,
     cv_death,
-    death,
-    has_icd,
-    family_scd
+    death
 from {{ ref('silver_pacientes') }}
 
 {% endsnapshot %}

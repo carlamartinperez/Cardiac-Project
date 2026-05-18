@@ -40,7 +40,7 @@ with base as (
         -- Historia familiar (máx 1)
         case when p.family_scd then 1 else 0 end as score_familia
 
-    from {{ ref('silver_resultados') }} r
+    from {{ ref('silver_exploraciones') }} r
     join {{ ref('snap_pacientes') }}  p on r.patient_id = p.patient_id
 ),
 

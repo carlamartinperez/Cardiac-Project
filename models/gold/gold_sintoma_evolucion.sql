@@ -8,7 +8,7 @@ with onset as (
     select
         u.patient_id,
         u.symptom_label as sintoma_inicio
-    from {{ ref('silver_uniones') }} u
+    from {{ ref('silver_sintomas') }} u
     where u.moment = 'onset'
 ),
 
@@ -16,7 +16,7 @@ follow_up as (
     select
         u.patient_id,
         u.symptom_label as sintoma_followup
-    from {{ ref('silver_uniones') }} u
+    from {{ ref('silver_sintomas') }} u
     where u.moment = 'follow_up'
 ),
 

@@ -55,10 +55,9 @@ models:
 
   - name: silver_pacientes
     description: >
-      Dimensión pura de pacientes. Un registro por paciente.
-      Solo atributos propios del paciente: demografía, clínica y outcomes.
-      Las FKs a enfermedad y gen viven en las tablas de hechos
-      (silver_resultados y silver_uniones).
+      Entidad central del modelo. Un registro por paciente.
+      Contiene demografía, historia familiar y outcomes.
+      Referencias a catálogos de NYHA, gen+grupo y tratamiento.
     columns:
       - name: patient_id
         description: PK natural del estudio
@@ -66,15 +65,36 @@ models:
           - not_null
           - unique
 
-      - name: age
-        description: >
-          Edad calculada desde date_of_birth con CURRENT_DATE como referencia.
-          Columna canónica. La edad del raw se descarta por estar calculada
-          con fecha de referencia errónea (feb 2025).
+      - name: nyha_id
+        description: FK a silver_nyha
         tests:
-          - dbt_utils.expression_is_true:
+          - relationships:
               arguments:
-                expression: "{{ age }} > 0"
+                to: ref('silver_nyha')
+                field: nyha_id
+
+      - name: gene_group_id
+        description: FK a silver_gen_grupo
+        tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('silver_gen_grupo')
+                field: gene_group_id
+
+      - name: treatment_id
+        description: FK a silver_tratamientos
+        tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('silver_tratamientos')
+                field: treatment_id
+
+      - name: age
+        description: Edad calculada desde date_of_birth con CURRENT_DATE como referencia
+        tests:
+          - not_null
 
       - name: age_at_diagnosis
         description: Edad en el momento del diagnóstico
@@ -86,18 +106,10 @@ models:
               arguments:
                 values: [0, 1]
 
-      - name: has_treatment
-        description: Paciente con tratamiento activo.
+      - name: family_scd
+        description: Historia familiar de muerte súbita cardiaca
         tests:
           - not_null
-
-      - name: nyha_class
-        tests:
-          - accepted_values:
-              arguments:
-                values: [1, 2, 3, 4]
-              config:
-                severity: warn
 
       - name: scd
         tests:
@@ -111,24 +123,15 @@ models:
         tests:
           - not_null
 
-      - name: has_icd
-        tests:
-          - not_null
-
-      - name: family_scd
-        tests:
-          - not_null
-
-  - name: silver_resultados
+  - name: silver_exploraciones
     description: >
       Tabla de hechos de exploraciones clínicas por paciente.
-      Incluye FKs a paciente, enfermedad y gen — resuelve la relación
-      M:M entre las tres dimensiones sin necesidad de tablas puente.
-      gene_id apunta a 'no_identificado' cuando el paciente no tiene mutación.
-      Métricas: holter, ECG risk score derivado (0-4), CMR y ergometría.
+      Incluye métricas de holter, ECG derivado, CMR y ergometría.
+      Un registro por paciente en este dataset.
+      Diseñada para absorber múltiples exploraciones en el futuro.
     columns:
-      - name: result_id
-        description: PK surrogate generada con dbt_utils
+      - name: exploration_id
+        description: PK surrogate generada por patient_id + exploration_date
         tests:
           - not_null
           - unique
@@ -142,28 +145,13 @@ models:
                 to: ref('silver_pacientes')
                 field: patient_id
 
-      - name: disease_id
-        description: FK a silver_grupos
+      - name: exploration_date
+        description: Fecha de la exploración
         tests:
           - not_null
-          - relationships:
-              arguments:
-                to: ref('silver_grupos')
-                field: disease_id
-
-      - name: gene_id
-        description: FK a silver_genes. Apunta a 'no_identificado' si el paciente no tiene mutación.
-        tests:
-          - not_null
-          - relationships:
-              arguments:
-                to: ref('silver_genes')
-                field: gene_id
 
       - name: ecg_risk_score
-        description: >
-          Score de riesgo ECG derivado. Suma de 4 factores (0-4):
-          QTc > 440ms, QRS > 120ms, epsilon wave, low voltage.
+        description: Score de riesgo ECG derivado. Suma de 4 factores (0-4)
         tests:
           - not_null
           - dbt_utils.expression_is_true:
@@ -186,17 +174,14 @@ models:
               config:
                 severity: warn
 
-  - name: silver_uniones
+  - name: silver_sintomas
     description: >
-      Tabla de hechos de síntomas por paciente y momento clínico.
-      Incluye FKs a paciente, enfermedad y gen — misma lógica que silver_resultados.
-      gene_id apunta a 'no_identificado' cuando el paciente no tiene mutación.
-      Modelo incremental: cada ejecución solo añade registros nuevos.
-      Momentos actuales: onset (feb 2023) y follow_up (jun 2023).
-      Diseñado para absorber futuras visitas de seguimiento.
+      Tabla incremental de síntomas por paciente y fecha de registro.
+      Primera carga con datos del inicio del estudio.
+      Diseñada para absorber nuevas visitas de seguimiento.
     columns:
       - name: symptom_id
-        description: PK surrogate generada por patient_id + moment
+        description: PK surrogate generada por patient_id + recorded_at
         tests:
           - not_null
           - unique
@@ -210,31 +195,8 @@ models:
                 to: ref('silver_pacientes')
                 field: patient_id
 
-      - name: disease_id
-        description: FK a silver_grupos
-        tests:
-          - not_null
-          - relationships:
-              arguments:
-                to: ref('silver_grupos')
-                field: disease_id
-
-      - name: gene_id
-        description: FK a silver_genes. Apunta a 'no_identificado' si el paciente no tiene mutación.
-        tests:
-          - not_null
-          - relationships:
-              arguments:
-                to: ref('silver_genes')
-                field: gene_id
-
-      - name: moment
-        description: Momento clínico del registro
-        tests:
-          - not_null
-
       - name: recorded_at
-        description: Fecha real de recogida de datos del estudio
+        description: Fecha de registro del síntoma
         tests:
           - not_null
 
@@ -251,5 +213,104 @@ models:
           - accepted_values:
               arguments:
                 values: ['Palpitations', 'Ventricular tachycardia',
-                         'Heart failure', 'Syncope', 'Myopathy',
-                         'Asymptomatic', 'Myocarditis-like']
+                        'Heart failure', 'Syncope', 'Myopathy',
+                        'Asymptomatic', 'Myocarditis-like']
+
+  - name: silver_nyha
+    description: >
+      Catálogo de clases funcionales NYHA (New York Heart Association).
+      4 niveles que describen la limitación funcional del paciente.
+    columns:
+      - name: nyha_id
+        description: PK natural (1-4)
+        tests:
+          - not_null
+          - unique
+      - name: nyha_code
+        description: Código numérico NYHA (1-4)
+        tests:
+          - not_null
+      - name: nyha_label
+        description: Etiqueta romana (I, II, III, IV)
+        tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values: ['I', 'II', 'III', 'IV']
+      - name: description
+        description: Descripción clínica del nivel funcional
+        tests:
+          - not_null
+
+  - name: silver_gen_grupo
+    description: >
+      Tabla puente M:N entre genes y grupos de enfermedad.
+      Registra qué combinaciones gen+enfermedad existen en el estudio.
+      Diseñada para absorber nuevas combinaciones si el estudio crece.
+    columns:
+      - name: gene_group_id
+        description: PK surrogate generada por gene_name + group_p + phenotype
+        tests:
+          - not_null
+          - unique
+
+      - name: gene_id
+        description: FK a silver_genes
+        tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('silver_genes')
+                field: gene_id
+
+      - name: disease_id
+        description: FK a silver_grupos
+        tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('silver_grupos')
+                field: disease_id
+
+  - name: silver_tratamientos
+    description: >
+      Catálogo de combinaciones de tratamiento.
+      Cada fila es una combinación única de tratamientos.
+      Varios pacientes pueden compartir el mismo treatment_id.
+    columns:
+      - name: treatment_id
+        description: PK surrogate generada por combinación de tratamientos
+        tests:
+          - not_null
+          - unique
+
+      - name: has_icd
+        tests:
+          - not_null
+
+      - name: bb
+        description: Betabloqueante
+        tests:
+          - not_null
+
+      - name: ivabradine
+        tests:
+          - not_null
+
+      - name: antiarrhythmics
+        tests:
+          - not_null
+
+      - name: vt_ablation
+        tests:
+          - not_null
+
+      - name: htx
+        description: Trasplante cardiaco
+        tests:
+          - not_null
+
+      - name: pm_trc
+        description: Marcapasos o resincronizador
+        tests:
+          - not_null

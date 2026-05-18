@@ -12,7 +12,7 @@ with base as (
         p.has_icd,
         p.cv_death,
         p.death
-    from {{ ref('silver_resultados') }} r
+    from {{ ref('silver_exploraciones') }} r
     join {{ ref('snap_pacientes') }}  p on r.patient_id  = p.patient_id
     join {{ ref('silver_genes') }}      g on r.gene_id     = g.gene_id
     where g.gene_family != 'no_identificado'
