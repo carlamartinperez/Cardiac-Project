@@ -6,5 +6,5 @@ select
     p.age_at_diagnosis,
     p.family_scd,
     n.nyha_label
-from {{ ref('snap_pacientes') }}  p
+from {{ ref('silver_pacientes') }}  p
 left join {{ ref('silver_nyha') }}  n on p.nyha_id = n.nyha_id

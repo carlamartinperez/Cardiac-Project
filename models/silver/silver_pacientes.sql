@@ -1,5 +1,23 @@
-with source as (
+{{ config(
+    materialized='incremental',
+    unique_key='patient_id',
+    incremental_strategy='merge'
+) }}
+
+with
+
+{% if is_incremental() %}
+max_date as (
+    select coalesce(max(recorded_at), '1900-01-01') as max_recorded_at
+    from {{ this }}
+),
+{% endif %}
+
+source as (
     select * from {{ ref('stg_bronze__resultados') }}
+    {% if is_incremental() %}
+        where recorded_at >= (select max_recorded_at from max_date)
+    {% endif %}
 ),
 
 patients as (
@@ -9,6 +27,7 @@ patients as (
 
         -- FKs a catálogos
         try_to_number(nyha)                                          as nyha_id,
+        try_to_number(symptoms_at_onset)                             as symptom_code,
 
         {{ dbt_utils.generate_surrogate_key([
             "trim(upper(gene))",
@@ -42,10 +61,12 @@ patients as (
         -- Outcomes
         case when cast(scd as integer)      = 1 then true else false end  as scd,
         case when cast(cv_death as integer) = 1 then true else false end  as cv_death,
-        case when cast(death as integer)    = 1 then true else false end  as death
+        case when cast(death as integer)    = 1 then true else false end  as death,
+        recorded_at
 
     from source
     where patient_number is not null
+    qualify row_number() over (partition by patient_number order by recorded_at desc) = 1
 )
 
 select * from patients

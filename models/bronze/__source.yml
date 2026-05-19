@@ -11,5 +11,4 @@ sources:
           - name: Patient_number
             description: "Identificador único del paciente"
             tests:
-              - unique
               - not_null

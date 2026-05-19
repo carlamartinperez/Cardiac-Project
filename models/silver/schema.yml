@@ -73,6 +73,14 @@ models:
                 to: ref('silver_nyha')
                 field: nyha_id
 
+      - name: symptom_code
+        description: FK a silver_sintomas
+        tests:
+          - relationships:
+              arguments:
+                to: ref('silver_sintomas')
+                field: symptom_code
+
       - name: gene_group_id
         description: FK a silver_gen_grupo
         tests:
@@ -120,6 +128,11 @@ models:
           - not_null
 
       - name: death
+        tests:
+          - not_null
+      
+      - name: recorded_at
+        description: Fecha de registro
         tests:
           - not_null
 
@@ -180,26 +193,6 @@ models:
       Primera carga con datos del inicio del estudio.
       Diseñada para absorber nuevas visitas de seguimiento.
     columns:
-      - name: symptom_id
-        description: PK surrogate generada por patient_id + recorded_at
-        tests:
-          - not_null
-          - unique
-
-      - name: patient_id
-        description: FK a silver_pacientes
-        tests:
-          - not_null
-          - relationships:
-              arguments:
-                to: ref('silver_pacientes')
-                field: patient_id
-
-      - name: recorded_at
-        description: Fecha de registro del síntoma
-        tests:
-          - not_null
-
       - name: symptom_code
         tests:
           - not_null
