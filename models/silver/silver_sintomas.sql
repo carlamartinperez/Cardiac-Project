@@ -1,9 +1,7 @@
 {{ config(
-    materialized='incremental',
-    incremental_strategy='append',
+    materialized='table',
     database='DEV_SILVER_DB',
-    schema='SILVER',
-    on_schema_change='fail'
+    schema='SILVER'
 ) }}
 
 with source as (
@@ -30,7 +28,3 @@ sintomas as (
 )
 
 select * from sintomas
-
-{% if is_incremental() %}
-    where recorded_at > (select max(recorded_at) from {{ this }})
-{% endif %}

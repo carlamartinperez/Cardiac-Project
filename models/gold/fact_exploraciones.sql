@@ -9,7 +9,7 @@ with exploraciones as (
 ),
 
 pacientes as (
-    select * from {{ ref('snap_pacientes') }}
+    select * from {{ ref('silver_pacientes') }}
 ),
 
 sintomas as (
