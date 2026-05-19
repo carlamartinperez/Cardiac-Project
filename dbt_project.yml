@@ -19,7 +19,7 @@ clean-targets:
 models:
   cardiac_project:
     bronze:
-      +materialized: view
+      +materialized: table
       +schema: BRONZE
       +database: "{{ env_var('DBT_ENVIRONMENTS', 'FAIL') }}_BRONZE_DB"
       +tags: ['bronze']

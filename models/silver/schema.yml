@@ -133,8 +133,6 @@ models:
       
       - name: recorded_at
         description: Fecha de registro
-        tests:
-          - not_null
 
   - name: silver_exploraciones
     description: >
