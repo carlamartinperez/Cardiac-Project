@@ -1,9 +1,3 @@
-{{ config(
-    materialized='table',
-    database='DEV_GOLD_DB',
-    schema='GOLD'
-) }}
-
 with exploraciones as (
     select * from {{ ref('silver_exploraciones') }}
 ),

@@ -1,9 +1,3 @@
-{{ config(
-    materialized='table',
-    database='DEV_GOLD_DB',
-    schema='GOLD'
-) }}
-
 select distinct
     try_to_number(symptom_code)    as symptom_key,
     symptom_code,

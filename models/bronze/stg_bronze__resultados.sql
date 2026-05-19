@@ -1,9 +1,3 @@
-{{ config(
-    materialized='view',
-    database='DEV_BRONZE_DB',
-    schema='BRONZE'
-) }}
-
 with 
 
 source as (
