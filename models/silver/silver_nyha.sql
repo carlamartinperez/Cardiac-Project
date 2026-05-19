@@ -1,9 +1,3 @@
-{{ config(
-    materialized='table',
-    database='DEV_SILVER_DB',
-    schema='SILVER'
-) }}
-
 select
     1                                    as nyha_id,
     1                                    as nyha_code,

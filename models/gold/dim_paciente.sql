@@ -1,9 +1,3 @@
-{{ config(
-    materialized='table',
-    database='DEV_GOLD_DB',
-    schema='GOLD'
-) }}
-
 select
     p.patient_id                    as patient_key,
     p.patient_id,

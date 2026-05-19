@@ -1,9 +1,3 @@
-{{ config(
-    materialized='table',
-    database='DEV_GOLD_DB',
-    schema='GOLD'
-) }}
-
 with dates as (
     select
         dateadd('day', seq4(), '2023-02-01'::date) as date

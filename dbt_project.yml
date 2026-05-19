@@ -21,15 +21,15 @@ models:
     bronze:
       +materialized: view
       +schema: BRONZE
-      +database: DEV_BRONZE_DB
+      +database: "{{ env_var('DBT_ENVIRONMENTS', 'FAIL') }}_BRONZE_DB"
       +tags: ['bronze']
     silver:
       +materialized: table
       +schema: SILVER
-      +database: DEV_SILVER_DB
+      +database: "{{ env_var('DBT_ENVIRONMENTS', 'FAIL') }}_SILVER_DB"
       +tags: ['silver']
     gold:
       +materialized: table
       +schema: GOLD
-      +database: DEV_GOLD_DB
+      +database: "{{ env_var('DBT_ENVIRONMENTS', 'FAIL') }}_GOLD_DB"
       +tags: ['gold']

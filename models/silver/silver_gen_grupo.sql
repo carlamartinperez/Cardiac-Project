@@ -1,9 +1,3 @@
-{{ config(
-    materialized='table',
-    database='DEV_SILVER_DB',
-    schema='SILVER'
-) }}
-
 select distinct
     {{ dbt_utils.generate_surrogate_key([
         "trim(upper(gene))",

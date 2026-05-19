@@ -1,9 +1,3 @@
-{{ config(
-    materialized='table',
-    database='DEV_SILVER_DB',
-    schema='SILVER'
-) }}
-
 with source as (
     select * from {{ ref('stg_bronze__resultados') }}
 ),
