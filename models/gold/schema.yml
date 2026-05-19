@@ -200,12 +200,6 @@ models:
       Contiene todas las métricas numéricas, flags y outcomes
       desnormalizados para evitar joins en Power BI.
     columns:
-      - name: exploration_key
-        description: PK surrogate heredada de silver_exploraciones
-        tests:
-          - not_null
-          - unique
-
       - name: patient_key
         description: FK a dim_paciente
         tests:

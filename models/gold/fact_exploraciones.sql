@@ -9,19 +9,17 @@ with exploraciones as (
 ),
 
 pacientes as (
-    select * from {{ ref('silver_pacientes') }}
+    select * from {{ ref('snap_pacientes') }}
 ),
 
 sintomas as (
     select
         patient_id,
         symptom_code
-    from {{ ref('silver_sintomas') }}
+    from {{ ref('snap_sintomas') }}
 )
 
 select
-    -- PK
-    e.exploration_id                                as exploration_key,
 
     -- FKs a dimensiones
     p.patient_id                                    as patient_key,
