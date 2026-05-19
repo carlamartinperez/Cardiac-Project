@@ -1,0 +1,15 @@
+version: 2
+
+sources:
+  - name: bronze
+    database: DEV_BRONZE_DB
+    schema: BRONZE
+    tables:
+      - name: resultados
+        description: "Datos crudos de 189 pacientes con arritmias y cardiopatías. 172 columnas sin transformar."
+        columns:
+          - name: Patient_number
+            description: "Identificador único del paciente"
+            tests:
+              - unique
+              - not_null

@@ -1,0 +1,1085 @@
+version: 2
+
+models:
+  - name: stg_bronze__resultados
+    description: >
+      Staging de los datos crudos de 189 pacientes del estudio
+      "Valor diagnóstico de la extrasistolia ventricular con morfología de bloqueo
+      de rama derecha durante el ejercicio en miocardiopatía arritmogénica con
+      afectación de ventrículo izquierdo".
+      Sin transformaciones aplicadas: renombrado de columnas únicamente.
+      Fuente: DEV_BRONZE_DB.BRONZE.resultados.
+
+    columns:
+
+      # -----------------------------------------------------------------------
+      # EPIDEMIOLOGÍA
+      # -----------------------------------------------------------------------
+      - name: patient_number
+        description: Identificador único del paciente.
+        tests:
+          - not_null
+          - unique
+
+      - name: group_p
+        description: >
+          Grupo de estudio.
+          1: MCAVI (Miocardiopatía Arritmogénica con afectación de Ventrículo Izquierdo).
+          2: MCD (Miocardiopatía Dilatada).
+          3: Sanos.
+        tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values: [1, 2, 3]
+
+      - name: date_of_birth
+        description: Fecha de nacimiento en formato MM/DD/YYYY.
+
+      - name: age
+        description: >
+          Edad del paciente en el momento de recogida de datos (feb 2025).
+          Calculada con fecha de referencia errónea; usar age calculada en silver.
+
+      - name: sex
+        description: "Sexo. 0: Mujer / 1: Hombre."
+        tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values: [0, 1]
+
+      - name: smoker
+        description: "Fumador. 0: No / 1: Sí."
+        tests:
+          - accepted_values:
+              arguments:
+                values: [0, 1]
+
+      - name: hbp
+        description: "Hipertensión arterial (High Blood Pressure). 0: No / 1: Sí."
+        tests:
+          - accepted_values:
+              arguments:
+                values: [0, 1]
+
+      - name: dm2
+        description: "Diabetes Mellitus tipo 2. 0: No / 1: Sí."
+        tests:
+          - accepted_values:
+              arguments:
+                values: [0, 1]
+
+      - name: dyslipidemia
+        description: "Dislipemia. 0: No / 1: Sí."
+        tests:
+          - accepted_values:
+              arguments:
+                values: [0, 1]
+
+      - name: atrial_fibrillation
+        description: "Fibrilación auricular. 0: No / 1: Sí."
+        tests:
+          - accepted_values:
+              arguments:
+                values: [0, 1]
+
+      - name: coronary_disease
+        description: "Enfermedad arterial coronaria. 0: No / 1: Sí."
+        tests:
+          - accepted_values:
+              arguments:
+                values: [0, 1]
+
+      - name: artery
+        description: >
+          Arteria afectada en caso de enfermedad coronaria.
+          0: No / 1: CD (coronaria derecha) / 2: DA (descendente anterior) /
+          3: Cx (circunfleja) / 4: Multivaso (>1 vaso con enfermedad grave).
+        tests:
+          - accepted_values:
+              arguments:
+                values: [0, 1, 2, 3, 4]
+              config:
+                severity: warn
+
+      - name: revascularization
+        description: "Revascularización de la enfermedad coronaria. 0: No / 1: Sí."
+        tests:
+          - accepted_values:
+              arguments:
+                values: [0, 1]
+              config:
+                severity: warn
+
+      - name: clinical_status
+        description: >
+          Estado clínico del paciente.
+          0: Sano / 1: Affected (manifiesta la enfermedad) /
+          2: Concealed (portador genético sin manifestación) / 3: Unknown.
+        tests:
+          - accepted_values:
+              arguments:
+                values: [0, 1, 2, 3]
+              config:
+                severity: warn
+
+      - name: presentation
+        description: >
+          Forma de diagnóstico de la enfermedad.
+          1: Family screening / 2: Heart failure symptoms / 3: Palpitations /
+          4: VT/aSCD (taquicardia ventricular / muerte súbita recuperada) /
+          5: SCD (muerte súbita cardiaca) / 6: Syncope / 7: Myopathy / 8: Other.
+        tests:
+          - accepted_values:
+              arguments:
+                values: [1, 2, 3, 4, 5, 6, 7, 8]
+              config:
+                severity: warn
+
+      - name: other_presentation_specify
+        description: Texto libre si presentation = 8.
+
+      - name: age_at_diagnosis
+        description: Edad en el momento del diagnóstico.
+
+      # -----------------------------------------------------------------------
+      # GENÉTICA
+      # -----------------------------------------------------------------------
+      - name: genetic_testing
+        description: "Estudio genético realizado. 0: No / 1: Sí."
+        tests:
+          - accepted_values:
+              arguments:
+                values: [0, 1]
+
+      - name: result_g
+        description: "Resultado del estudio genético. 0: Negativo / 1: Positivo."
+        tests:
+          - accepted_values:
+              arguments:
+                values: [0, 1]
+              config:
+                severity: warn
+
+      - name: gene
+        description: Gen causante identificado. Puede contener typo DGS2 (corregido a DSG2 en silver).
+
+      - name: variant
+        description: Variante genética identificada.
+
+      - name: interpretation
+        description: >
+          Interpretación de la variante.
+          1: Pathogenic / 2: Likely pathogenic / 3: VUS (variant of unknown significance) /
+          4: Likely benign / 5: Benign.
+        tests:
+          - accepted_values:
+              arguments:
+                values: [1, 2, 3, 4, 5]
+              config:
+                severity: warn
+
+      - name: genetic_status
+        description: >
+          Estatus genético del paciente.
+          1: Proband / 2: Carrier / 3: Obligate carrier / 4: Unknown.
+        tests:
+          - accepted_values:
+              arguments:
+                values: [1, 2, 3, 4]
+              config:
+                severity: warn
+
+      # -----------------------------------------------------------------------
+      # HISTORIA FAMILIAR
+      # -----------------------------------------------------------------------
+      - name: family_history_free_text
+        description: Resumen de historia familiar en texto libre.
+
+      - name: family_history_of_scd
+        description: "Historia familiar de muerte súbita cardiaca. 0: No / 1: Sí."
+        tests:
+          - accepted_values:
+              arguments:
+                values: [0, 1]
+
+      - name: family_history_of_myopathy
+        description: "Historia familiar de miopatía. 0: No / 1: Sí."
+        tests:
+          - accepted_values:
+              arguments:
+                values: [0, 1]
+
+      - name: family_history_of_cardiac_disease
+        description: "Historia familiar de enfermedad cardiaca. 0: No / 1: Sí."
+        tests:
+          - accepted_values:
+              arguments:
+                values: [0, 1]
+
+      - name: acm_phenotype_classical_rv_lv_or_biv
+        description: >
+          Fenotipo ACM en el grupo MCAVI.
+          1: RV (ARVC clásica sin afectación LV) /
+          2: LV (afectación predominante de ventrículo izquierdo) /
+          3: Biventricular (combinación de ambos).
+          NULL para pacientes MCD y sanos.
+        tests:
+          - accepted_values:
+              arguments:
+                values: [1, 2, 3]
+              config:
+                severity: warn
+
+      # -----------------------------------------------------------------------
+      # SINTOMATOLOGÍA
+      # -----------------------------------------------------------------------
+      - name: symptoms_at_onset
+        description: >
+          Síntoma principal al inicio.
+          1: Palpitations / 2: VT / 3: Heart failure / 4: Syncope /
+          5: Myopathy / 6: Asymptomatic / 7: Myocarditis-like.
+        tests:
+          - accepted_values:
+              arguments:
+                values: [1, 2, 3, 4, 5, 6, 7]
+              config:
+                severity: warn
+
+      - name: nyha
+        description: >
+          Clase funcional NYHA (New York Heart Association).
+          1: I / 2: II / 3: III / 4: IV.
+        tests:
+          - accepted_values:
+              arguments:
+                values: [1, 2, 3, 4]
+              config:
+                severity: warn
+
+      - name: scd
+        description: "Muerte súbita cardiaca. 0: No / 1: Sí."
+        tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values: [0, 1]
+
+      - name: age_scd
+        description: Edad en el momento de la muerte súbita cardiaca.
+
+      # -----------------------------------------------------------------------
+      # TRATAMIENTO
+      # -----------------------------------------------------------------------
+      - name: treatment
+        description: "Tratamiento activo. 0: No / 1: Sí."
+        tests:
+          - accepted_values:
+              arguments:
+                values: [0, 1]
+
+      - name: bb
+        description: "Betabloqueante. 0: No / 1: Sí."
+        tests:
+          - accepted_values:
+              arguments:
+                values: [0, 1]
+
+      - name: ivabradine
+        description: "Ivabradina. 0: No / 1: Sí."
+        tests:
+          - accepted_values:
+              arguments:
+                values: [0, 1]
+
+      - name: antiarrhythmics
+        description: "Antiarrítmicos. 0: No / 1: Sí."
+        tests:
+          - accepted_values:
+              arguments:
+                values: [0, 1]
+
+      - name: specify_free_text
+        description: Texto libre para especificar el antiarrítmico utilizado.
+
+      # -----------------------------------------------------------------------
+      # ANALÍTICA
+      # -----------------------------------------------------------------------
+      - name: haemoglobin
+        description: Hemoglobina (g/dL).
+
+      - name: cr
+        description: Creatinina (mg/dL).
+
+      - name: tni_us
+        description: Troponina I ultrasensible (ng/L).
+
+      - name: nt_probnp
+        description: NT-proBNP (pg/mL).
+
+      - name: cpk_level
+        description: Creatina fosfocinasa — CPK (U/L).
+
+      # -----------------------------------------------------------------------
+      # ECG
+      # -----------------------------------------------------------------------
+      - name: rhythm
+        description: >
+          Ritmo cardiaco.
+          1: Ritmo sinusal / 2: Fibrilación auricular /
+          3: Marcapasos/Resincronización / 4: Otro.
+        tests:
+          - accepted_values:
+              arguments:
+                values: [1, 2, 3, 4]
+              config:
+                severity: warn
+
+      - name: pr_ms
+        description: Intervalo PR (ms).
+
+      - name: qrs_ms
+        description: Duración del QRS (ms).
+
+      - name: qtc_ms
+        description: Intervalo QTc corregido por fórmula de Bazett (ms).
+
+      - name: epsilon
+        description: "Onda épsilon. 0: No / 1: Sí."
+        tests:
+          - accepted_values:
+              arguments:
+                values: [0, 1]
+
+      - name: low_voltage
+        description: >
+          Bajos voltajes en derivaciones de extremidades (<0.5 mV pico a pico),
+          en ausencia de obesidad, enfisema o derrame pericárdico. 0: No / 1: Sí.
+        tests:
+          - accepted_values:
+              arguments:
+                values: [0, 1]
+
+      - name: leads
+        description: Texto libre indicando las derivaciones con bajo voltaje.
+
+      - name: twi
+        description: "Inversión de onda T (T wave inversion). 0: No / 1: Sí."
+        tests:
+          - accepted_values:
+              arguments:
+                values: [0, 1]
+
+      - name: twi_leads
+        description: Derivaciones con inversión de onda T (texto libre).
+
+      - name: twi_v4_v6
+        description: >
+          Inversión de onda T en precordiales izquierdas (V4-V6),
+          en ausencia de LBBB completo. 0: No / 1: Sí.
+        tests:
+          - accepted_values:
+              arguments:
+                values: [0, 1]
+
+      - name: av_block
+        description: >
+          Bloqueo auriculoventricular (ECG basal).
+          0: No / 1: Primer grado / 2: Wenckebach (2º grado) /
+          3: Mobitz II (2º grado avanzado) / 4: Bloqueo completo.
+        tests:
+          - accepted_values:
+              arguments:
+                values: [0, 1, 2, 3, 4]
+              config:
+                severity: warn
+
+      # -----------------------------------------------------------------------
+      # ECOCARDIOGRAFÍA
+      # -----------------------------------------------------------------------
+      - name: ett_available
+        description: "Ecocardiograma transtorácico disponible. 0: No / 1: Sí."
+
+      - name: lvedd
+        description: Diámetro telediastólico del ventrículo izquierdo — eco (mm).
+
+      - name: lvef
+        description: Fracción de eyección del ventrículo izquierdo — eco (%).
+
+      - name: la
+        description: Diámetro AP de la aurícula izquierda — eco (mm).
+
+      - name: rvedd
+        description: Diámetro telediastólico del ventrículo derecho — eco (mm).
+
+      - name: rvef
+        description: Fracción de eyección del ventrículo derecho — eco (%).
+
+      - name: lv_wma
+        description: "Alteración de la motilidad parietal del VI — eco. 0: No / 1: Sí."
+        tests:
+          - accepted_values:
+              arguments:
+                values: [0, 1]
+
+      - name: location
+        description: Localización de la alteración de motilidad del VI — eco (texto libre).
+
+      - name: rv_wma
+        description: "Alteración de la motilidad parietal del VD — eco. 0: No / 1: Sí."
+        tests:
+          - accepted_values:
+              arguments:
+                values: [0, 1]
+
+      - name: location_1
+        description: Localización de la alteración de motilidad del VD — eco (texto libre).
+
+      - name: valvulopathy
+        description: Valvulopatía presente (texto libre, ej. mild mitral regurgitation).
+
+      - name: aneurysms
+        description: "Aneurismas — eco. 0: No / 1: Sí."
+        tests:
+          - accepted_values:
+              arguments:
+                values: [0, 1]
+
+      - name: location_2
+        description: Localización de los aneurismas — eco (texto libre).
+
+      # -----------------------------------------------------------------------
+      # RESONANCIA MAGNÉTICA CARDIACA (CMR)
+      # -----------------------------------------------------------------------
+      - name: cmr_available
+        description: "CMR disponible. 0: No / 1: Sí."
+
+      - name: lvedd_1
+        description: Diámetro telediastólico del VI — CMR (mm).
+
+      - name: lvesd
+        description: Diámetro telesistólico del VI — CMR (mm).
+
+      - name: lvedvi
+        description: Volumen telediastólico indexado del VI — CMR (mL/m²).
+
+      - name: lvesvi
+        description: Volumen telesistólico indexado del VI — CMR (mL/m²).
+
+      - name: lvef_1
+        description: Fracción de eyección del VI — CMR (%). Variable de especial importancia.
+
+      - name: lv_septum
+        description: Grosor del septo interventricular — CMR (mm).
+
+      - name: lvpw
+        description: Grosor de la pared posterior del VI — CMR (mm).
+
+      - name: la_1
+        description: Diámetro AP de la aurícula izquierda — CMR (mm).
+
+      - name: rvedd_1
+        description: Diámetro telediastólico del VD — CMR (mm).
+
+      - name: rvesd
+        description: Diámetro telesistólico del VD — CMR (mm).
+
+      - name: rvedvi
+        description: Volumen telediastólico indexado del VD — CMR (mL/m²).
+
+      - name: rvesvi
+        description: Volumen telesistólico indexado del VD — CMR (mL/m²).
+
+      - name: rvef_1
+        description: Fracción de eyección del VD — CMR (%). Variable de especial importancia.
+
+      - name: lv_wma_1
+        description: "Alteración de la motilidad parietal del VI — CMR. 0: No / 1: Sí."
+        tests:
+          - accepted_values:
+              arguments:
+                values: [0, 1]
+
+      - name: location_3
+        description: Localización de la alteración de motilidad del VI — CMR (texto libre).
+
+      - name: rv_wma_1
+        description: "Alteración de la motilidad parietal del VD — CMR. 0: No / 1: Sí."
+        tests:
+          - accepted_values:
+              arguments:
+                values: [0, 1]
+
+      - name: location_4
+        description: Localización de la alteración de motilidad del VD — CMR (texto libre).
+
+      - name: lge
+        description: >
+          Late Gadolinium Enhancement (fibrosis miocárdica) — CMR.
+          Variable de especial importancia. 0: No / 1: Sí.
+        tests:
+          - accepted_values:
+              arguments:
+                values: [0, 1]
+
+      - name: location_5
+        description: >
+          Localización del LGE.
+          1: Anular / 2: Inferolateral / 3: Otra localización.
+        tests:
+          - accepted_values:
+              arguments:
+                values: [1, 2, 3]
+              config:
+                severity: warn
+
+      - name: other_location_specify
+        description: Texto libre si location_5 = 3.
+
+      - name: aneurysms_1
+        description: "Aneurismas — CMR. 0: No / 1: Sí."
+        tests:
+          - accepted_values:
+              arguments:
+                values: [0, 1]
+
+      - name: location_6
+        description: Localización de los aneurismas — CMR (texto libre).
+
+      # -----------------------------------------------------------------------
+      # HOLTER AMBULATORIO
+      # -----------------------------------------------------------------------
+      - name: pvc_n
+        description: >
+          Número de complejos ventriculares prematuros (extrasístoles) en 24 horas — Holter.
+
+      - name: pvc_pct
+        description: >
+          Porcentaje de complejos ventriculares prematuros en 24 horas — Holter (%).
+
+      - name: nsvt
+        description: >
+          Taquicardia ventricular no sostenida — Holter (arritmia considerada maligna).
+          0: No / 1: Sí.
+        tests:
+          - accepted_values:
+              arguments:
+                values: [0, 1]
+
+      # -----------------------------------------------------------------------
+      # ERGOMETRÍA (PRUEBA DE ESFUERZO)
+      # -----------------------------------------------------------------------
+      - name: ev_brd
+        description: >
+          Presencia de extrasistolia ventricular con morfología de bloqueo de rama derecha
+          durante el ejercicio. Variable principal del estudio. 0: No / 1: Sí.
+        tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values: [0, 1]
+
+      - name: ev_bri
+        description: >
+          Presencia de extrasistolia ventricular con morfología de bloqueo de rama izquierda
+          durante el ejercicio. 0: No / 1: Sí.
+        tests:
+          - accepted_values:
+              arguments:
+                values: [0, 1]
+
+      - name: second_at_first_extrasystole
+        description: Tiempo (segundos) hasta el primer extrasístole durante el ejercicio.
+
+      - name: hr_at_first_extrasystole
+        description: Frecuencia cardiaca (lpm) en el momento del primer extrasístole.
+
+      - name: hr_predicted_at_first_extrasystole
+        description: Porcentaje de la frecuencia cardiaca predicha en el momento del primer extrasístole.
+
+      - name: number_of_morphologies
+        description: Número de morfologías de extrasistolia ventricular identificadas.
+
+      # Morfología 1
+      - name: morph_1_axis
+        description: "Eje de la morfología 1. 1: Superior / 2: Inferior."
+        tests:
+          - accepted_values:
+              arguments:
+                values: [1, 2]
+              config:
+                severity: warn
+
+      - name: morph_1_morphology
+        description: "Morfología 1. 1: LBBB (negativo en V1) / 2: RBBB (positivo en V1)."
+        tests:
+          - accepted_values:
+              arguments:
+                values: [1, 2]
+              config:
+                severity: warn
+
+      - name: morph_1_transition
+        description: "Transición en precordiales morfología 1. 1: V1 / 2: V2 / 3: V3 / 4: V4 / 5: V5 / 6: V6."
+        tests:
+          - accepted_values:
+              arguments:
+                values: [1, 2, 3, 4, 5, 6]
+              config:
+                severity: warn
+
+      - name: morph_1_di_avl_axis
+        description: "Eje en I/aVL morfología 1. 0: Negativo / 1: Positivo."
+        tests:
+          - accepted_values:
+              arguments:
+                values: [0, 1]
+              config:
+                severity: warn
+
+      - name: morph_1_qrs_duration_ms
+        description: Anchura del QRS de la morfología 1 (ms).
+
+      - name: morph_1_fragmented_qrs
+        description: "Presencia de muescas (fragmented QRS) morfología 1. 0: No / 1: Sí."
+        tests:
+          - accepted_values:
+              arguments:
+                values: [0, 1]
+              config:
+                severity: warn
+
+      - name: morph_1_coupling_interval
+        description: Intervalo de acoplamiento morfología 1 (ms).
+
+      # Morfología 2
+      - name: morph_2_axis
+        description: "Eje de la morfología 2. 1: Superior / 2: Inferior."
+        tests:
+          - accepted_values:
+              arguments:
+                values: [1, 2]
+              config:
+                severity: warn
+
+      - name: morph_2_morphology
+        description: "Morfología 2. 1: LBBB / 2: RBBB."
+        tests:
+          - accepted_values:
+              arguments:
+                values: [1, 2]
+              config:
+                severity: warn
+
+      - name: morph_2_transition
+        description: "Transición en precordiales morfología 2. 1: V1 / 2: V2 / 3: V3 / 4: V4 / 5: V5 / 6: V6."
+        tests:
+          - accepted_values:
+              arguments:
+                values: [1, 2, 3, 4, 5, 6]
+              config:
+                severity: warn
+
+      - name: morph_2_di_avl_axis
+        description: "Eje en I/aVL morfología 2. 0: Negativo / 1: Positivo."
+        tests:
+          - accepted_values:
+              arguments:
+                values: [0, 1]
+              config:
+                severity: warn
+
+      - name: morph_2_qrs_duration_ms
+        description: Anchura del QRS de la morfología 2 (ms).
+
+      - name: morph_2_fragmented_qrs
+        description: "Presencia de muescas morfología 2. 0: No / 1: Sí."
+        tests:
+          - accepted_values:
+              arguments:
+                values: [0, 1]
+              config:
+                severity: warn
+
+      - name: morph_2_coupling_interval
+        description: Intervalo de acoplamiento morfología 2 (ms).
+
+      # Morfología 3
+      - name: morph_3_axis
+        description: "Eje de la morfología 3. 1: Superior / 2: Inferior."
+        tests:
+          - accepted_values:
+              arguments:
+                values: [1, 2]
+              config:
+                severity: warn
+
+      - name: morph_3_morphology
+        description: "Morfología 3. 1: LBBB / 2: RBBB."
+        tests:
+          - accepted_values:
+              arguments:
+                values: [1, 2]
+              config:
+                severity: warn
+
+      - name: morph_3_transition
+        description: "Transición en precordiales morfología 3. 1: V1 / 2: V2 / 3: V3 / 4: V4 / 5: V5 / 6: V6."
+        tests:
+          - accepted_values:
+              arguments:
+                values: [1, 2, 3, 4, 5, 6]
+              config:
+                severity: warn
+
+      - name: morph_3_di_avl_axis
+        description: "Eje en I/aVL morfología 3. 0: Negativo / 1: Positivo."
+        tests:
+          - accepted_values:
+              arguments:
+                values: [0, 1]
+              config:
+                severity: warn
+
+      - name: morph_3_qrs_duration_ms
+        description: Anchura del QRS de la morfología 3 (ms).
+
+      - name: morph_3_fragmented_qrs
+        description: "Presencia de muescas morfología 3. 0: No / 1: Sí."
+        tests:
+          - accepted_values:
+              arguments:
+                values: [0, 1]
+              config:
+                severity: warn
+
+      - name: morph_3_coupling_interval
+        description: Intervalo de acoplamiento morfología 3 (ms).
+
+      # Morfología 4
+      - name: morph_4_axis
+        description: "Eje de la morfología 4. 1: Superior / 2: Inferior."
+        tests:
+          - accepted_values:
+              arguments:
+                values: [1, 2]
+              config:
+                severity: warn
+
+      - name: morph_4_morphology
+        description: "Morfología 4. 1: LBBB / 2: RBBB."
+        tests:
+          - accepted_values:
+              arguments:
+                values: [1, 2]
+              config:
+                severity: warn
+
+      - name: morph_4_transition
+        description: "Transición en precordiales morfología 4. 1: V1 / 2: V2 / 3: V3 / 4: V4 / 5: V5 / 6: V6."
+        tests:
+          - accepted_values:
+              arguments:
+                values: [1, 2, 3, 4, 5, 6]
+              config:
+                severity: warn
+
+      - name: morph_4_di_avl_axis
+        description: "Eje en I/aVL morfología 4. 0: Negativo / 1: Positivo."
+        tests:
+          - accepted_values:
+              arguments:
+                values: [0, 1]
+              config:
+                severity: warn
+
+      - name: morph_4_qrs_duration_ms
+        description: Anchura del QRS de la morfología 4 (ms).
+
+      - name: morph_4_fragmented_qrs
+        description: "Presencia de muescas morfología 4. 0: No / 1: Sí."
+        tests:
+          - accepted_values:
+              arguments:
+                values: [0, 1]
+              config:
+                severity: warn
+
+      - name: morph_4_coupling_interval
+        description: Intervalo de acoplamiento morfología 4 (ms).
+
+      # Morfología 5
+      - name: morph_5_axis
+        description: "Eje de la morfología 5. 1: Superior / 2: Inferior."
+        tests:
+          - accepted_values:
+              arguments:
+                values: [1, 2]
+              config:
+                severity: warn
+
+      - name: morph_5_morphology
+        description: "Morfología 5. 1: LBBB / 2: RBBB."
+        tests:
+          - accepted_values:
+              arguments:
+                values: [1, 2]
+              config:
+                severity: warn
+
+      - name: morph_5_transition
+        description: "Transición en precordiales morfología 5. 1: V1 / 2: V2 / 3: V3 / 4: V4 / 5: V5 / 6: V6."
+        tests:
+          - accepted_values:
+              arguments:
+                values: [1, 2, 3, 4, 5, 6]
+              config:
+                severity: warn
+
+      - name: morph_5_di_avl_axis
+        description: "Eje en I/aVL morfología 5. 0: Negativo / 1: Positivo."
+        tests:
+          - accepted_values:
+              arguments:
+                values: [0, 1]
+              config:
+                severity: warn
+
+      - name: morph_5_qrs_duration_ms
+        description: Anchura del QRS de la morfología 5 (ms).
+
+      - name: morph_5_fragmented_qrs
+        description: "Presencia de muescas morfología 5. 0: No / 1: Sí."
+        tests:
+          - accepted_values:
+              arguments:
+                values: [0, 1]
+              config:
+                severity: warn
+
+      - name: morph_5_coupling_interval
+        description: Intervalo de acoplamiento morfología 5 (ms).
+
+      - name: ev_density
+        description: Densidad de extrasistolia ventricular (número total de EV / tiempo de ejercicio).
+
+      - name: tvns
+        description: "Taquicardia ventricular no sostenida durante ergometría. 0: No / 1: Sí."
+        tests:
+          - accepted_values:
+              arguments:
+                values: [0, 1]
+
+      - name: tvns_morphology
+        description: "Morfología de la TVNS en ergometría. 1: LBBB / 2: RBBB."
+        tests:
+          - accepted_values:
+              arguments:
+                values: [1, 2]
+              config:
+                severity: warn
+
+      - name: tsv
+        description: "Taquicardia supraventricular durante ergometría. 0: No / 1: Sí."
+        tests:
+          - accepted_values:
+              arguments:
+                values: [0, 1]
+
+      - name: tsv_type
+        description: Tipo de taquicardia supraventricular (texto libre).
+
+      - name: av_block_1
+        description: >
+          Bloqueo auriculoventricular durante ergometría.
+          0: No / 1: Primer grado / 2: Wenckebach / 3: Mobitz II / 4: Completo.
+        tests:
+          - accepted_values:
+              arguments:
+                values: [0, 1, 2, 3, 4]
+              config:
+                severity: warn
+
+      - name: st_segment_depression
+        description: "Depresión del segmento ST durante ergometría. 0: No / 1: Sí."
+        tests:
+          - accepted_values:
+              arguments:
+                values: [0, 1]
+
+      - name: st_segment_elevation
+        description: "Elevación del segmento ST durante ergometría. 0: No / 1: Sí."
+        tests:
+          - accepted_values:
+              arguments:
+                values: [0, 1]
+
+      - name: tw_changes
+        description: "Cambios en la onda T durante ergometría. 0: No / 1: Sí."
+        tests:
+          - accepted_values:
+              arguments:
+                values: [0, 1]
+
+      - name: basal_hr
+        description: Frecuencia cardiaca basal en ergometría (lpm).
+
+      - name: minimum_hr
+        description: Frecuencia cardiaca mínima en ergometría (lpm).
+
+      - name: maximum_hr
+        description: Frecuencia cardiaca máxima alcanzada en ergometría (lpm).
+
+      - name: maximum_hr_predicted
+        description: Porcentaje de la frecuencia cardiaca predicha alcanzada en ergometría (%).
+
+      - name: mets
+        description: METs alcanzados en ergometría (equivalentes metabólicos).
+
+      - name: total_duration
+        description: Tiempo total de ejercicio en ergometría.
+
+      # -----------------------------------------------------------------------
+      # OUTCOMES / EVENTOS EN SEGUIMIENTO
+      # -----------------------------------------------------------------------
+      - name: icd
+        description: "Implante de desfibrilador automático (ICD). 0: No / 1: Sí."
+        tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values: [0, 1]
+
+      - name: type_of_icd
+        description: >
+          Tipo de ICD implantado.
+          1: Single-chamber / 2: Dual-chamber / 3: Subcutáneo.
+        tests:
+          - accepted_values:
+              arguments:
+                values: [1, 2, 3]
+              config:
+                severity: warn
+
+      - name: appropriate_shock
+        description: "Descarga apropiada del ICD. 0: No / 1: Sí."
+        tests:
+          - accepted_values:
+              arguments:
+                values: [0, 1]
+
+      - name: number_1
+        description: Número de descargas apropiadas del ICD.
+
+      - name: age_1st_appropriate_shock
+        description: Edad en la primera descarga apropiada del ICD.
+
+      - name: inappropriate_shock
+        description: "Descarga inapropiada del ICD. 0: No / 1: Sí."
+        tests:
+          - accepted_values:
+              arguments:
+                values: [0, 1]
+
+      - name: vt_ablation
+        description: "Ablación de taquicardia ventricular. 0: No / 1: Sí."
+        tests:
+          - accepted_values:
+              arguments:
+                values: [0, 1]
+
+      - name: age_ablation
+        description: Edad en el momento de la ablación.
+
+      - name: htx
+        description: "Trasplante cardiaco (Heart Transplantation). 0: No / 1: Sí."
+        tests:
+          - accepted_values:
+              arguments:
+                values: [0, 1]
+
+      - name: age_of_htx
+        description: Edad en el momento del trasplante cardiaco.
+
+      - name: pm_trc
+        description: "Implante de marcapasos o resincronizador (PM/TRC). 0: No / 1: Sí."
+        tests:
+          - accepted_values:
+              arguments:
+                values: [0, 1]
+
+      - name: age_of_pm_trc
+        description: Edad en el momento del implante de marcapasos/resincronizador.
+
+      - name: sustained_vt
+        description: "Taquicardia ventricular sostenida (arritmia maligna). 0: No / 1: Sí."
+        tests:
+          - accepted_values:
+              arguments:
+                values: [0, 1]
+
+      - name: morphology_vt_lbbb_rbbb
+        description: "Morfología de la taquicardia ventricular sostenida. 1: LBBB / 2: RBBB."
+        tests:
+          - accepted_values:
+              arguments:
+                values: [1, 2]
+              config:
+                severity: warn
+
+      - name: age_svt
+        description: Edad en el momento de la taquicardia ventricular sostenida.
+
+      - name: abortedscd
+        description: "Muerte súbita cardiaca recuperada / fibrilación ventricular. 0: No / 1: Sí."
+        tests:
+          - accepted_values:
+              arguments:
+                values: [0, 1]
+
+      - name: age_at_abortedscd
+        description: Edad en el momento de la muerte súbita recuperada.
+
+      - name: vf
+        description: "Fibrilación ventricular. 0: No / 1: Sí."
+        tests:
+          - accepted_values:
+              arguments:
+                values: [0, 1]
+
+      - name: age_scd_1
+        description: Edad en el momento de la muerte súbita cardiaca (segunda ocurrencia registrada).
+
+      - name: death
+        description: "Fallecimiento. 0: No / 1: Sí."
+        tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values: [0, 1]
+
+      - name: age_of_death
+        description: Edad en el momento del fallecimiento.
+
+      - name: cv_death
+        description: "Muerte de causa cardiovascular. 0: No / 1: Sí."
+        tests:
+          - accepted_values:
+              arguments:
+                values: [0, 1]
+
+      # -----------------------------------------------------------------------
+      # COMENTARIOS
+      # -----------------------------------------------------------------------
+      - name: free_text
+        description: >
+          Texto libre para hallazgos relevantes no recogidos en las variables anteriores.
+          Detalles de patología, miocarditis en seguimiento, etc.
+
+      # -----------------------------------------------------------------------
+      # FECHAS SINTOMAS
+      # -----------------------------------------------------------------------
+      - name: recorded_at
+        description: >
+          Fecha en la que se registró el síntoma en el inicio del estudio.

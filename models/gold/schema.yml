@@ -1,0 +1,291 @@
+version: 2
+
+models:
+  - name: dim_tiempo
+    description: >
+      Dimensión de tiempo. Rango 2020-2050.
+      Clave para analizar la evolución de síntomas
+      a medida que silver_sintomas crece con nuevas visitas.
+    columns:
+      - name: time_key
+        description: PK — fecha en formato date
+        tests:
+          - not_null
+          - unique
+
+      - name: year
+        tests:
+          - not_null
+
+      - name: quarter
+        tests:
+          - not_null
+
+      - name: month
+        tests:
+          - not_null
+
+  - name: dim_sintoma
+    description: >
+      Catálogo de síntomas clínicos del estudio.
+      7 valores fijos que corresponden a los síntomas
+      recogidos en silver_sintomas.
+    columns:
+      - name: symptom_key
+        description: PK surrogate (1-7)
+        tests:
+          - not_null
+          - unique
+
+      - name: symptom_code
+        description: Código numérico del síntoma
+        tests:
+          - not_null
+
+      - name: symptom_label
+        description: Etiqueta del síntoma
+        tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values: ['Palpitations', 'Ventricular tachycardia',
+                        'Heart failure', 'Syncope', 'Myopathy',
+                        'Asymptomatic', 'Myocarditis-like']
+
+  - name: dim_gen
+    description: >
+      Dimensión de genes. Construida desde silver_genes.
+      Incluye fila especial no_identificado para pacientes
+      sin mutación identificada.
+    columns:
+      - name: gen_key
+        description: PK surrogate heredada de silver_genes
+        tests:
+          - not_null
+          - unique
+
+      - name: gene_name
+        description: Nombre del gen normalizado
+        tests:
+          - not_null
+
+      - name: gene_family
+        description: Familia génica clasificada clínicamente
+        tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values: ['desmosomal', 'laminopatia', 'sarcomerica',
+                        'tmem43', 'otras', 'no_identificado']
+
+  - name: dim_grupo
+    description: >
+      Dimensión de grupos de enfermedad. Construida desde silver_grupos.
+      Combina el grupo clínico con el fenotipo ACM.
+    columns:
+      - name: grupo_key
+        description: PK surrogate heredada de silver_grupos
+        tests:
+          - not_null
+          - unique
+
+      - name: disease_name
+        description: Nombre de la enfermedad
+        tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values: ['MCAVI', 'MCD', 'Sano']
+
+      - name: phenotype_name
+        description: Fenotipo ACM
+        tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values: ['RV', 'LV', 'Biventricular', 'Ninguno']
+
+  - name: dim_tratamiento
+    description: >
+      Dimensión de combinaciones de tratamiento.
+      Cada fila es una combinación única de tratamientos.
+      Varios pacientes pueden compartir el mismo treatment_key.
+    columns:
+      - name: treatment_key
+        description: PK surrogate heredada de silver_tratamientos
+        tests:
+          - not_null
+          - unique
+
+      - name: has_icd
+        description: Desfibrilador automático implantado
+        tests:
+          - not_null
+
+      - name: bb
+        description: Betabloqueante
+        tests:
+          - not_null
+
+      - name: ivabradine
+        tests:
+          - not_null
+
+      - name: antiarrhythmics
+        tests:
+          - not_null
+
+      - name: vt_ablation
+        description: Ablación de taquicardia ventricular
+        tests:
+          - not_null
+
+      - name: htx
+        description: Trasplante cardiaco
+        tests:
+          - not_null
+
+      - name: pm_trc
+        description: Marcapasos o resincronizador
+        tests:
+          - not_null
+
+  - name: dim_paciente
+    description: >
+      Dimensión de pacientes. Construida desde silver_pacientes
+      con el label de NYHA desnormalizado para evitar joins en Power BI.
+    columns:
+      - name: patient_key
+        description: PK surrogate — mismo valor que patient_id
+        tests:
+          - not_null
+
+      - name: patient_id
+        description: NK natural key del estudio
+        tests:
+          - not_null
+
+      - name: age
+        tests:
+          - not_null
+
+      - name: sex
+        tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values: [0, 1]
+
+      - name: age_at_diagnosis
+        description: Edad en el momento del diagnóstico
+
+      - name: family_scd
+        description: Historia familiar de muerte súbita cardiaca
+        tests:
+          - not_null
+
+      - name: nyha_label
+        description: Clase funcional NYHA desnormalizada
+        tests:
+          - accepted_values:
+              arguments:
+                values: ['I', 'II', 'III', 'IV']
+              config:
+                severity: warn
+
+  - name: fact_exploraciones
+    description: >
+      Tabla de hechos central del modelo dimensional.
+      Una fila por paciente y exploración.
+      Contiene todas las métricas numéricas, flags y outcomes
+      desnormalizados para evitar joins en Power BI.
+    columns:
+      - name: patient_key
+        description: FK a dim_paciente
+        tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_paciente')
+                field: patient_key
+
+      - name: gen_key
+        description: FK a dim_gen
+        tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_gen')
+                field: gen_key
+
+      - name: grupo_key
+        description: FK a dim_grupo
+        tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_grupo')
+                field: grupo_key
+
+      - name: treatment_key
+        description: FK a dim_tratamiento
+        tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_tratamiento')
+                field: treatment_key
+
+      - name: time_key
+        description: FK a dim_tiempo
+        tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_tiempo')
+                field: time_key
+
+      - name: symptom_key
+        description: FK a dim_sintoma
+        tests:
+          - relationships:
+              arguments:
+                to: ref('dim_sintoma')
+                field: symptom_key
+              config:
+                severity: warn
+
+      - name: ecg_risk_score
+        tests:
+          - not_null
+          - dbt_utils.expression_is_true:
+              arguments:
+                expression: "{{ ecg_risk_score }} between 0 and 4"
+
+      - name: pvc_pct
+        tests:
+          - dbt_utils.expression_is_true:
+              arguments:
+                expression: "{{ pvc_pct }} >= 0 and {{ pvc_pct }} < 100"
+              config:
+                severity: warn
+
+      - name: cmr_lvef
+        tests:
+          - dbt_utils.expression_is_true:
+              arguments:
+                expression: "{{ cmr_lvef }} >= 0 and {{ cmr_lvef }} < 100"
+              config:
+                severity: warn
+
+      - name: scd
+        tests:
+          - not_null
+
+      - name: cv_death
+        tests:
+          - not_null
+
+      - name: death
+        tests:
+          - not_null
