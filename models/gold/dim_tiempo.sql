@@ -6,8 +6,8 @@
 
 with dates as (
     select
-        dateadd('day', seq4(), '2020-01-01'::date) as date
-    from table(generator(rowcount => 10958)) -- 2020 a 2050
+        dateadd('day', seq4(), '2023-02-01'::date) as date
+    from table(generator(rowcount => 3650))
 )
 
 select
