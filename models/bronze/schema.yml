@@ -19,7 +19,6 @@ models:
         description: Identificador único del paciente.
         tests:
           - not_null
-          - unique
 
       - name: group_p
         description: >
@@ -1083,3 +1082,4 @@ models:
       - name: recorded_at
         description: >
           Fecha en la que se registró el síntoma en el inicio del estudio.
+            

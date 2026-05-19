@@ -1,3 +1,9 @@
+{{ config(
+    materialized='incremental',
+    unique_key=['patient_number', 'recorded_at'],
+    incremental_strategy='merge'
+) }}
+
 with 
 
 source as (
@@ -184,6 +190,21 @@ renamed as (
 
     from source
 
+),
+
+{% if is_incremental() %}
+max_date as (
+    select coalesce(max(recorded_at), '1900-01-01'::date) as max_recorded_at
+    from {{ this }}
+),
+{% endif %}
+
+filtered as (
+    select * from renamed
+    {% if is_incremental() %}
+        where recorded_at >= (select max_recorded_at from max_date)
+    {% endif %}
+    qualify row_number() over (partition by patient_number order by recorded_at desc) = 1
 )
 
-select * from renamed
+select * from filtered

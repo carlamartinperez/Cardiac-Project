@@ -66,6 +66,7 @@ patients as (
 
     from source
     where patient_number is not null
+    qualify row_number() over (partition by patient_number order by recorded_at desc) = 1
 )
 
 select * from patients
