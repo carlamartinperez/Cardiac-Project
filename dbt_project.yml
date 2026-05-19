@@ -28,6 +28,12 @@ models:
       +schema: SILVER
       +database: "{{ env_var('DBT_ENVIRONMENTS', 'FAIL') }}_SILVER_DB"
       +tags: ['silver']
+      silver_pacientes:
+        +materialized: incremental
+        +incremental_strategy: merge
+      silver_exploraciones:
+        +materialized: incremental
+        +incremental_strategy: append
     gold:
       +materialized: table
       +schema: GOLD
