@@ -204,7 +204,6 @@ filtered as (
     {% if is_incremental() %}
         where recorded_at >= (select max_recorded_at from max_date)
     {% endif %}
-    qualify row_number() over (partition by patient_number order by recorded_at desc) = 1
 )
 
 select * from filtered
