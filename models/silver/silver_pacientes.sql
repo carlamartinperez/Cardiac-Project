@@ -8,7 +8,7 @@ with
 
 {% if is_incremental() %}
 max_date as (
-    select coalesce(max(recorded_at), '1900-01-01') as max_recorded_at
+    select coalesce(max(recorded_at), '1900-01-01'::date) as max_recorded_at
     from {{ this }}
 ),
 {% endif %}
