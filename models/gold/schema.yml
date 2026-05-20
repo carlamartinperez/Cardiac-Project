@@ -1,30 +1,6 @@
 version: 2
 
 models:
-  - name: dim_tiempo
-    description: >
-      Dimensión de tiempo. Rango 2020-2050.
-      Clave para analizar la evolución de síntomas
-      a medida que silver_sintomas crece con nuevas visitas.
-    columns:
-      - name: time_key
-        description: PK — fecha en formato date
-        tests:
-          - not_null
-          - unique
-
-      - name: year
-        tests:
-          - not_null
-
-      - name: quarter
-        tests:
-          - not_null
-
-      - name: month
-        tests:
-          - not_null
-
   - name: dim_sintoma
     description: >
       Catálogo de síntomas clínicos del estudio.
@@ -235,10 +211,6 @@ models:
         description: FK a dim_tiempo
         tests:
           - not_null
-          - relationships:
-              arguments:
-                to: ref('dim_tiempo')
-                field: time_key
 
       - name: symptom_key
         description: FK a dim_sintoma

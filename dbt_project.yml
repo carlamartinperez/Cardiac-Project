@@ -33,7 +33,7 @@ models:
         +incremental_strategy: merge
       silver_exploraciones:
         +materialized: incremental
-        +incremental_strategy: append
+        +incremental_strategy: merge
     gold:
       +materialized: table
       +schema: GOLD

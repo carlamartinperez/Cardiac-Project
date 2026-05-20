@@ -1,13 +1,14 @@
 {{ config(
     materialized='incremental',
-    incremental_strategy='append'
+    unique_key='exploration_id',
+    incremental_strategy='merge'
 ) }}
 
 with source as (
     select * from {{ ref('stg_bronze__resultados') }}
 
     {% if is_incremental() %}
-        where recorded_at > (select max(exploration_date) from {{ this }})
+        where recorded_at >= (select max(exploration_date) from {{ this }})
     {% endif %}
 )
 
